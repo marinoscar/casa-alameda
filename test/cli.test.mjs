@@ -14,6 +14,7 @@ for (const name of ['PGHOST', 'PGPORT', 'PGUSER', 'PGPASSWORD', 'PGDATABASE']) d
 const { readConfig, savePassword, savedPassword, saveServer } = await import('../cli/config.mjs');
 const { App } = await import('../cli/ui/app.mjs');
 const { PETAL, h, wheel } = await import('../cli/ui/theme.mjs');
+const casa = await import('../lib/api.mjs');
 const { KEY, terminal } = await import('./terminal.mjs');
 
 const skip = process.env.CASA_TEST_DATABASE ? false : 'set CASA_TEST_DATABASE=1 to run it';
@@ -75,14 +76,14 @@ test('keys: typing, moving inside the text, a hidden password, a choice', async 
 });
 test('a server that does not answer is not saved', async () => {
   const t = open({}, [['home'], ['addServer', {}]]);
-  await t.press(...'127.0.0.1', KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, '1', KEY.down, KEY.down, KEY.down, KEY.down, KEY.down, KEY.down, KEY.enter);
+  await t.press(...'127.0.0.1', KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, '1', ...Array(7).fill(KEY.down), KEY.enter);
   await t.see(/✗ .*(refused|not found)/);
   assert.deepEqual(readConfig().servers, []);
   t.close();
 });
 test('a server is tested, saved and used, on the screen and as a command', { skip }, async () => {
   const t = open({}, [['home'], ['addServer', {}]]);
-  await t.press(...real.host, KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, ...real.port, KEY.down, ...Array(8).fill(KEY.back), ...real.user, KEY.down, ...(real.password ?? ''), KEY.down, KEY.down, KEY.down, ...'local', KEY.enter, KEY.enter);
+  await t.press(...real.host, KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, ...real.port, KEY.down, ...Array(8).fill(KEY.back), ...real.user, KEY.down, ...(real.password ?? ''), KEY.down, KEY.down, KEY.down, KEY.down, ...'local', KEY.enter, KEY.enter);
   await t.see(/● local connected/);
   t.close();
   const added = await cli(['server', 'add', 'second', '--host', real.host, '--port', real.port, '--user', real.user], real.password ? { PGPASSWORD: real.password } : {});
@@ -90,4 +91,37 @@ test('a server is tested, saved and used, on the screen and as a command', { ski
   assert.match((await cli(['server', 'list'])).stdout, /local +\w+@/);
   assert.match((await cli(['status', '--server', 'local', '--database', 'postgres'])).stderr, /does not hold Casa Alameda/);
   if (real.password) assert.ok(!JSON.stringify([added, readConfig()]).includes(real.password));
+});
+test('deploy: a taken name is refused while typing, the review runs, and the password shows on request', { skip }, async () => {
+  const name = `casa_test_ui${process.pid}`;
+  saveServer({ name: 'local', ...real, password: undefined });
+  if (real.password) savePassword({ ...real, port: Number(real.port) }, real.password);
+  const server = readConfig().servers[0];
+  try {
+    const typed = open({}, [['home'], ['deployName']]);
+    await typed.press(...Array(12).fill(KEY.back), ...'postgres');
+    await typed.see(/! postgres exists and is not a Casa Alameda database/);
+    await typed.press('_', '9');
+    await typed.see(/✓ This name is free/);
+    typed.close();
+    const t = open({}, [['home'], ['deployReview', { server, database: name, edition: 'small', asOf: casa.asOfMoment('2023-07-01') }]]);
+    await t.see(new RegExp(`${name}_reader`));
+    await t.press(KEY.enter);
+    await t.see(/Simulate the years/);
+    const end = await t.see(/Done\. /, 60);
+    assert.match(end, /Password +••••/);
+    await t.press('s');
+    const password = (await t.see(/Password +\w{24}/)).match(/Password +(\w{24})/)[1];
+    assert.ok(!readFileSync(join(home, 'casa', 'config.json'), 'utf8').includes(password));
+    t.close();
+    const none = await cli(['deploy', '--server', 'local', '--database', `${name}b`, '--yes']);
+    assert.match(none.stderr, /Set CASA_READER_PASSWORD/);
+    const listed = await cli(['doctor', '--server', 'local']);
+    assert.equal(listed.code, 1);
+    assert.match(listed.stdout, new RegExp(`! ${name} +\\d+ days behind`));
+  } finally {
+    const { ask } = await import('../lib/psql.mjs');
+    await ask({ ...real, database: 'postgres' }, `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await ask({ ...real, database: 'postgres' }, `DROP ROLE IF EXISTS ${name}_reader`);
+  }
 });

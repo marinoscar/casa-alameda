@@ -15,6 +15,10 @@ import { COMMANDS, parseArgs } from './lib/args.mjs';
 import { asOfMoment, isoTime, nextRun } from './lib/dates.mjs';
 
 const USAGE = `Usage: casa-alameda [command] [options]      without a command: the menu
+A database of its own
+  deploy    creates a database with the data and a read-only login, then checks it
+                                                      --database <name>  --edition small|full  --yes
+  doctor    is everything there that the tool needs?
 Data
   load      creates the data in an empty database     --edition small|full  --reader <role>  --seed <text>  --as-of YYYY-MM-DD
   refresh   adds what happened since; run it daily    --as-of YYYY-MM-DD
@@ -24,7 +28,7 @@ Data
   sql       writes a file for psql instead            --out <file.sql>   and the options of load
 Servers
   server add <name>     --host <address> --user <user>  --port <5432>  --encryption prefer|require|verify-full|disable
-                        --start-database <postgres>  --save-password
+                        --start-database <postgres>  --save-password  --ssh <user@host>
   server list | server use <name> | server remove <name>
 
 The commands take --server <name> and --database <name>. Without --server: PGHOST and the other PG

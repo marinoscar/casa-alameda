@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [database, api, cli, knecta]
+        part: [database, api, server, cli, knecta]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:

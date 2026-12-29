@@ -128,6 +128,22 @@ casa-alameda
 
 It goes into `~/.casa-alameda/app`, with a command in `~/.local/bin`, and needs no `sudo`. Run the first line again to update. Variables go before `bash`: `INSTALL_REF=<branch, tag or commit>` picks a version, and `INSTALL_UNINSTALL=1` removes the tool and keeps your servers and databases.
 
+### Deploy a database
+
+```bash
+casa-alameda server add demo --host db.example.com --user casa_admin --save-password
+casa-alameda deploy --database casa_alameda --edition small
+casa-alameda doctor
+```
+
+Or choose **Deploy a new database** in the menu. You pick the name. The tool creates the database and a login that can only read, `<name>_reader`, loads the data and runs the checks. It needs PostgreSQL 13 or later and a user that may create databases and logins.
+
+- **It never changes a database that is not Casa Alameda.** A name that is taken is refused.
+- **All or nothing:** when something fails or you press ctrl-c, what the run made is removed again.
+- The password of the login is shown once. In a script, set it in `CASA_READER_PASSWORD` and add `--yes`.
+- A server that only takes local connections: add `--ssh user@host`. The tool then uses `ssh` with your own keys.
+- `doctor` looks at your computer, the server and every Casa Alameda database on it, and names the fix for each problem.
+
 ## Use it from a program
 
 ```js
