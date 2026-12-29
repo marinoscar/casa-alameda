@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { ours } from '../../../lib/server.mjs';
 import { ageOf, daysOrHours, isBehind } from '../../../lib/doctor.mjs';
 import { failedRuns } from '../../commands.mjs';
+import { installed, newest } from '../../update.mjs';
 import { Screen, useSize, useUi, useWork } from '../kit.mjs';
 import { C, h, wheel } from '../theme.mjs';
 
@@ -14,7 +15,9 @@ export function Home() {
   const hello = useWork((signal) => ui.session.greet(server, { signal }), [server.name]);
   const mine = useWork(async (signal) => ours(await ui.session.open(server), { signal }), [server.name]);
   const behind = (mine.data ?? []).filter((d) => d.info.current && isBehind(d.info));
-  const notes = [...(behind.length ? [`${behind.length} database${behind.length > 1 ? 's are' : ' is'} behind`] : []), ...failedRuns(server).map((s) => `the daily refresh of ${s.database} failed`)];
+  const old = (mine.data ?? []).filter((d) => !d.info.current && !d.info.newer);
+  const next = useWork(async (signal) => (installed() ? newest({ signal }) : null)); // quiet when it cannot tell
+  const notes = [...(old.length ? [`${old.length} database${old.length > 1 ? 's need' : ' needs'} a rebuild`] : []), ...(behind.length ? [`${behind.length} database${behind.length > 1 ? 's are' : ' is'} behind`] : []), ...failedRuns(server).map((s) => `the daily refresh of ${s.database} failed`)];
   const size = narrow || rows < 32 ? 16 : 24;
   const lines = useMemo(() => wheel(size), [size]);
   const none = server.variables && !process.env.PGHOST && Boolean(hello.error); // nothing was set up yet
@@ -24,9 +27,11 @@ export function Home() {
     { name: 'Deploy a new database', text: none ? 'add your server first' : '', run: () => (none ? ui.go('addServer', { next: ['deployName'] }) : ui.go('deployName')) },
     ...(mine.data?.length ? [{ name: 'My databases', text: `${mine.data.length} on ${where(server)}`, run: () => ui.go('databases') }] : []),
     ...(behind.length ? [{ name: 'Refresh to today', text: behind.length > 1 ? `${behind.length} are behind` : `${behind[0].name} is ${daysOrHours(ageOf(behind[0].info))} behind`, run: () => ui.go('refresh', { server, databases: behind.map((d) => d.name) }) }] : []),
+    ...(old.length ? [{ name: 'Rebuild…', text: old.map((d) => d.name).join(', '), run: () => ui.go('rebuild', { server, databases: old.map((d) => d.name) }) }] : []),
     ...(hello.data ? [{ name: 'Back up or restore', run: () => ui.go('backup') }] : []),
     { name: none ? 'Add your server' : 'Servers', text: server.variables ? 'none saved yet' : `using ${server.name}`, run: () => ui.go(none ? 'addServer' : 'servers') },
     { name: 'Doctor', text: 'is everything there?', run: () => ui.go('doctor') },
+    ...(next.data?.newer ? [{ name: 'Update this tool', text: `${next.data.version} is out`, run: () => ui.go('update', { next: next.data }) }] : []),
   ];
   return h(Screen, { title: 'Menu', items },
     h(Box, { marginBottom: 1, gap: 3, alignItems: 'center' },

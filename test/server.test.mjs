@@ -104,6 +104,9 @@ test('the doctor finds what is wrong on the server', { skip }, async () => {
   assert.equal(find(old, `${id}_other`), undefined);
   const guest = await doctor({ connection: { ...start, user: `${id}_guest`, password: 'Guest-4711-test' } });
   assert.match(find(guest, 'Your rights').text, /may not create databases or logins/);
+  await send(start, [`GRANT CONNECT ON DATABASE ${database} TO ${id}_guest;\n`]);
+  await send({ database }, [`GRANT USAGE ON SCHEMA sample_meta TO ${id}_guest;\nGRANT SELECT ON sample_meta.data_info TO ${id}_guest;\n`]);
+  assert.match(find(await doctor({ connection: { ...start, user: `${id}_guest`, password: 'Guest-4711-test' } }), database).text, /could not be checked: permission denied/);
   await ask({ database }, 'DELETE FROM finance.journal_lines WHERE ctid IN (SELECT ctid FROM finance.journal_lines LIMIT 1)').catch(() => ask({ database }, 'UPDATE sample_meta.data_info SET kit_version = 0'));
   assert.notEqual(find(await doctor({ connection: start }), database).mark, 'ok');
 });

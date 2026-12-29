@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [database, api, server, cli, knecta]
+        part: [database, api, server, rebuild, cli, knecta]
         postgres: [17]
         include:
           # An older server than the client programs, as many people have
