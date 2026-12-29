@@ -29,8 +29,8 @@ npm accepts GitHub as a publisher only for a package that exists, so the first r
 
 ## Every release after that
 
-1. In a pull request, raise the version: `npm version minor --no-git-tag-version`. Also raise `KIT_VERSION` in `lib/simulate.mjs` when the history of the company changes.
-2. When it is merged:
+1. The version is raised already: every fix and every feature does that in its own pull request (`AGENTS.md`, "Raise the version").
+2. When `main` has what you want to publish:
 
    ```bash
    git checkout main && git pull
@@ -39,4 +39,4 @@ npm accepts GitHub as a publisher only for a package that exists, so the first r
 
 The workflow runs all tests, compares the tag with the version, and publishes. A failed test stops it.
 
-People who used `install.sh` get a new version as soon as it is on `main`: `casa-alameda update` compares the two versions. So raise the version only when `main` is ready for them.
+People who used `install.sh` get a new version as soon as it is on `main`: `casa-alameda update` compares the two versions. npm gets only the versions that you tag.
