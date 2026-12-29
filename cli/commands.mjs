@@ -5,7 +5,7 @@ import { backup, restore } from '../lib/backup.mjs';
 import { rebuild, removal, remove } from '../lib/rebuild.mjs';
 import { CasaError } from '../lib/psql.mjs';
 import { deploy, makePassword, nameProblem, ours, readerOf } from '../lib/server.mjs';
-import { backupFolder, readConfig, removeServer, savePassword, saveServer, useServer } from './config.mjs';
+import { backupFolder, openTraffic, readConfig, removeServer, savePassword, saveServer, useServer } from './config.mjs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { clearSchedule, dockerSteps, noteRun, scheduleOf, schedules, setSchedule } from './schedule.mjs';
@@ -179,6 +179,8 @@ const RUN = {
   },
   async 'server add'(o) {
     const server = { name: o.name, host: o.host, port: o.port, user: o.user, start: o.startDatabase, sslmode: o.encryption, ssh: o.ssh };
+    const open = openTraffic(server);
+    if (open) console.error(`Warning: ${open} Better: --encryption prefer, or require.`);
     if (o.savePassword) session.setPassword(server, process.env.PGPASSWORD || await askHidden(`Password of ${o.user} on ${o.host}: `));
     const hello = await withConnection(session, server, '', () => session.greet(server));
     if (o.savePassword) savePassword(server, (await session.open(server)).password);

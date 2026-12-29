@@ -11,7 +11,7 @@ const home = mkdtempSync(join(tmpdir(), 'casa-cli-'));
 Object.assign(process.env, { CASA_HOME: join(home, 'casa'), PGPASSFILE: join(home, 'pgpass') });
 const real = { host: process.env.PGHOST ?? 'localhost', port: process.env.PGPORT ?? '5432', user: process.env.PGUSER ?? 'postgres', password: process.env.PGPASSWORD };
 for (const name of ['PGHOST', 'PGPORT', 'PGUSER', 'PGPASSWORD', 'PGDATABASE']) delete process.env[name];
-const { readConfig, savePassword, savedPassword, saveServer } = await import('../cli/config.mjs');
+const { openTraffic, readConfig, savePassword, savedPassword, saveServer } = await import('../cli/config.mjs');
 const { App } = await import('../cli/ui/app.mjs');
 const { PETAL, h, wheel } = await import('../cli/ui/theme.mjs');
 const casa = await import('../lib/api.mjs');
@@ -64,7 +64,7 @@ test('the menu fits a wide and a narrow terminal', async () => {
 });
 test('keys: typing, moving inside the text, a hidden password, a choice', async () => {
   const t = open({}, [['home'], ['addServer', {}]]);
-  await t.press('d', 'q', '1', KEY.left, KEY.back, 'b', KEY.down, KEY.down, KEY.down, 's', 'e', 'c', 'r', 'e', 't', KEY.down, KEY.right);
+  await t.press('d', 'q', '1', KEY.left, KEY.back, 'b', KEY.down, KEY.down, KEY.down, 's', 'e', 'c', 'r', 'e', 't', KEY.down, KEY.down, KEY.down, KEY.enter, KEY.right);
   const screen = await t.see(/db1/);
   assert.doesNotMatch(screen, /secret/);
   assert.match(screen, /••••••/);
@@ -74,16 +74,54 @@ test('keys: typing, moving inside the text, a hidden password, a choice', async 
   await t.press('q');
   await t.ended;
 });
+test('the form asks for four things, and for the others only on request', async () => {
+  const t = open({}, [['home'], ['addServer', { next: ['deployName'] }]]);
+  const short = await t.see(/You name the new database in the next step/);
+  for (const name of ['Address', 'Port', 'User', 'Password']) assert.match(short, new RegExp(`${name}  `));
+  assert.doesNotMatch(short, /Encryption  |SSH tunnel  |Sign-in database  |Short name  /);
+  await t.press(...'db.example.com', KEY.up, KEY.enter);
+  const long = await t.see(/❯ Encryption/);
+  for (const text of [/Address +db\.example\.com/, /SSH tunnel  /, /Sign-in database +postgres/, /Short name  /]) assert.match(long, text);
+  assert.doesNotMatch(long, /More options/);
+  await t.press(KEY.left);
+  await t.see(/◂ none ▸/);
+  await t.see(/! Without encryption, others on the way can read your data/);
+  t.close();
+});
+test('no encryption is a worry only on the way through the internet', () => {
+  const none = (host, more) => openTraffic({ host, sslmode: 'disable', ...more });
+  for (const host of ['db.example.com', '203.0.113.7', '172.32.0.1', '10.example.com', '2001:db8::1']) assert.match(none(host), /Without encryption/, host);
+  for (const host of ['localhost', 'db', '127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.5', '::1', 'fd00::1', '/var/run/postgresql', 'pi.local', '']) assert.equal(none(host), '', host);
+  assert.equal(none('db.example.com', { ssh: 'me@example.com' }), '');
+  assert.equal(openTraffic({ host: 'db.example.com', sslmode: 'prefer' }), '');
+});
+test('a sign-in database that does not exist is explained, and the form goes to that field', { skip }, async () => {
+  const t = open({}, [['home'], ['addServer', { next: ['deployName'] }]]);
+  await t.press(...real.host, KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, ...real.port, KEY.down, ...Array(8).fill(KEY.back), ...real.user, KEY.down, ...(real.password ?? ''), KEY.down, KEY.down, KEY.down, KEY.enter);
+  await t.see(/❯ Encryption/);
+  await t.press(KEY.down, KEY.down, ...Array(8).fill(KEY.back), ...'casa-new', KEY.down, KEY.down, KEY.enter);
+  const screen = await t.see(/✗ The server has no database "casa-new" to sign in to/);
+  assert.match(screen, /usually postgres/);
+  assert.match(await t.see(/❯ Sign-in database/), /casa-new/);
+  await t.press(...Array(8).fill(KEY.back), ...'postgres', KEY.down, KEY.down, KEY.enter);
+  await t.see(/Database name/); // on to the deploy
+  t.close();
+  const said = await cli(['server', 'add', 'wrong', '--host', real.host, '--port', real.port, '--user', real.user, '--start-database', 'casa-new'], real.password ? { PGPASSWORD: real.password } : {});
+  assert.match(said.stderr, /no database "casa-new" to sign in to[^]*you name it when you deploy/);
+  assert.ok(!readConfig().servers.some((x) => x.name === 'wrong'));
+});
 test('a server that does not answer is not saved', async () => {
   const t = open({}, [['home'], ['addServer', {}]]);
-  await t.press(...'127.0.0.1', KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, '1', ...Array(7).fill(KEY.down), KEY.enter);
+  await t.press(...'127.0.0.1', KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, '1', KEY.down, KEY.down, KEY.down, KEY.enter);
   await t.see(/✗ .*(refused|not found)/);
   assert.deepEqual(readConfig().servers, []);
   t.close();
 });
 test('a server is tested, saved and used, on the screen and as a command', { skip }, async () => {
   const t = open({}, [['home'], ['addServer', {}]]);
-  await t.press(...real.host, KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, ...real.port, KEY.down, ...Array(8).fill(KEY.back), ...real.user, KEY.down, ...(real.password ?? ''), KEY.down, KEY.down, KEY.down, KEY.down, ...'local', KEY.enter, KEY.enter);
+  await t.press(...real.host, KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, ...real.port, KEY.down, ...Array(8).fill(KEY.back), ...real.user, KEY.down, ...(real.password ?? ''), KEY.up, KEY.up, KEY.up, KEY.up, KEY.enter, KEY.up, KEY.up); // to More options… and back to where it began
+  await t.see(/Short name/);
+  await t.press(...Array(5).fill(KEY.down), ...'local', KEY.enter, KEY.enter);
   await t.see(/● local connected/);
   t.close();
   const added = await cli(['server', 'add', 'second', '--host', real.host, '--port', real.port, '--user', real.user], real.password ? { PGPASSWORD: real.password } : {});
