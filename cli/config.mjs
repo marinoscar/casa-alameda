@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { CasaError } from '../lib/psql.mjs';
 
 export const homeFolder = () => process.env.CASA_HOME || join(homedir(), '.casa-alameda');
+export const backupFolder = () => process.env.CASA_BACKUPS || join(homedir(), 'casa-alameda', 'backups');
 const configPath = () => join(homeFolder(), 'config.json');
 /** Written whole or not at all, and for this person only. */
 export function writePrivate(path, text) {

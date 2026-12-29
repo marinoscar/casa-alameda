@@ -1,9 +1,11 @@
 // The commands beyond the simulator's own. Each has a screen that does the same.
 import { asOfMoment, isoTime, read, refresh } from '../lib/api.mjs';
 import { ageOf, daysOrHours, doctor, isBehind } from '../lib/doctor.mjs';
+import { backup, restore } from '../lib/backup.mjs';
 import { CasaError } from '../lib/psql.mjs';
 import { deploy, makePassword, nameProblem, ours, readerOf } from '../lib/server.mjs';
-import { readConfig, removeServer, savePassword, saveServer, useServer } from './config.mjs';
+import { backupFolder, readConfig, removeServer, savePassword, saveServer, useServer } from './config.mjs';
+import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { clearSchedule, dockerSteps, noteRun, scheduleOf, schedules, setSchedule } from './schedule.mjs';
 import { Session, askHidden, withConnection } from './session.mjs';
@@ -109,6 +111,18 @@ const RUN = {
     const s = await planRefresh(server, o.database, o.daily);
     console.log(`${o.database} will be refreshed daily at ${s.at}, by ${s.way}.${s.way === 'cron' ? ' Cron skips a run while this computer is off.' : ' A missed run happens when this computer is on again.'}`);
     return 0;
+  },
+  async backup(o) {
+    const signal = stopOnSignal();
+    const made = await withConnection(session, session.server(o.server), o.database, (c) => backup(c, { folder: backupFolder(), ...(o.out && { path: resolve(o.out) }), signal, onStep: tellSteps({ dump: 'Writing the file', verify: 'Reading it back' }) }));
+    console.log(`Done. ${sizeOf(made.bytes)} in ${made.path}`);
+  },
+  async restore(o) {
+    const { password, shown } = readerPassword();
+    const signal = stopOnSignal();
+    const made = await withConnection(session, session.server(o.server), '', (c) => restore(c, { path: resolve(o.file), database: o.database, password, signal, onStep: tellSteps({ ...STEPS, restore: 'Loading the file' }) }));
+    console.log(`Done. ${o.database} holds the data up to ${isoTime(made.asOf)}.`);
+    tellLogin(made, shown);
   },
   async doctor(o) {
     let group = '';
