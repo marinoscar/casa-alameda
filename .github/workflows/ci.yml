@@ -8,7 +8,23 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  quick:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+  database:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [database, api, knecta]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -28,16 +44,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm test
-        env:
-          CASA_TEST_DATABASE: '1'
-      - name: Models and questions on a loaded database
+      - name: Load a database for the Knecta kit
+        if: matrix.part == 'knecta'
         run: |
           createdb casa_alameda
           node casa-alameda.mjs load --database casa_alameda
-          node --test test/knecta.test.mjs
+          echo CASA_KNECTA_DATABASE=casa_alameda >> "$GITHUB_ENV"
+      - run: node --test test/${{ matrix.part }}.test.mjs
         env:
-          CASA_KNECTA_DATABASE: casa_alameda
+          CASA_TEST_DATABASE: '1'
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
       - name: Start with Docker, as the README says
         env:
           CASA_OWNER_PASSWORD: owner

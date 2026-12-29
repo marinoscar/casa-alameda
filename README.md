@@ -117,6 +117,17 @@ A real company does not have one. The tables look like copies from the tools tha
 - [Casa Alameda in Knecta](knecta/README.md): business context, semantic model and 43 questions with SQL
 - [Answer key](docs/ANSWER-KEY.md): **spoilers.** What went wrong, and every flaw in the data
 
+## Use it from a program
+
+```js
+import { load, refresh, check, status } from 'casa-alameda';
+
+const connection = { host: 'localhost', user: 'postgres', password: process.env.DB_PASSWORD, database: 'casa_alameda' };
+await refresh(connection, { onProgress: ({ step, done, total }) => console.log(step, done, total) });
+```
+
+What a connection leaves out comes from the `PG*` variables. Every function takes a `signal` to stop it, and a stopped load or refresh changes nothing. The options are described in `lib/api.mjs`. The package is not on npm yet: install it from GitHub, with `npm install github:marinoscar/casa-alameda`.
+
 ## Development
 
 Every change starts with an issue: see [AGENTS.md](AGENTS.md).
