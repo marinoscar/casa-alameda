@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Casa Alameda terminal mock</title>
+<meta name="claude:search" content="A clickable mock of the Casa Alameda command line tool. Move through its terminal screens with the arrow keys or by clicking: doctor, deploy a database, refresh, back up, restore, update and remove. Dark teal page with a painted oxcart wheel in terminal dots. Also a CLI or TUI prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#07282d;--deep:#03181b;--milk:#fff1d6;--soft:#a9c4bf;--red:#ff5a36;--teal:#2fc4b2;--sun:#ffc83d;--line:#24525a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--night);color:var(--milk);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+header,main,section div.in{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+header{padding-block:28px 14px}
+h1{font:400 clamp(32px,5vw,46px)/1.05 Caprasimo,Georgia,serif;margin:0 0 8px}
+header p{margin:0;max-width:66ch;color:var(--soft)}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding-block:4px 14px}
+nav button{flex:none;min-height:44px;padding:0 11px;border:0;border-radius:6px;background:none;color:var(--soft);font:600 15px Figtree,system-ui,sans-serif;cursor:pointer}
+nav button[aria-current=true]{background:var(--milk);color:var(--night)}
+button:focus-visible,input:focus-visible,#t:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+#w{border-radius:12px;background:var(--deep);box-shadow:0 24px 60px #010b0d99;overflow:hidden;font:15px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+#b{display:flex;gap:8px;align-items:center;padding:12px 16px;background:#0c363c;color:var(--soft);font-size:13px}
+#b i{width:12px;height:12px;border-radius:50%;background:var(--red)}#b i:nth-child(2){background:var(--sun)}#b i:nth-child(3){background:var(--teal)}#b span{margin:auto;padding-right:52px}
+#t{margin:18px;padding:18px 22px;border:1px solid var(--line);border-radius:8px;min-height:560px;display:flex;flex-direction:column;outline-offset:4px}
+#t h2{font-size:inherit;line-height:1.6;margin:0 0 14px;color:var(--red)}#t h2 b{color:var(--milk)}#t h2 small{font-size:inherit;font-weight:400;color:var(--soft)}
+#t p{margin:0 0 12px}
+.d{color:var(--soft)}.g{color:var(--teal)}.y{color:var(--sun)}.r{color:var(--red)}
+.hero{display:flex;gap:28px;align-items:center;margin-bottom:16px}.hero svg{width:210px;flex:none}.hero p{margin:0!important}.hero strong{font-size:22px;color:var(--milk)}
+.it{display:grid;grid-template-columns:2ch 32ch 1fr;gap:0 1ch;width:100%;text-align:left;border:0;border-radius:4px;background:none;color:var(--milk);font:inherit;padding:4px 6px;cursor:pointer}
+.it::before{content:""}.it.on{background:#0f3d44}.it.on::before{content:"❯";color:var(--red)}.it.on b{color:var(--sun)}.it b{font-weight:400}.it.on b{font-weight:700}.it span{color:var(--soft)}
+.row{display:grid;grid-template-columns:2ch 32ch 1fr;gap:0 1ch;padding:2px 6px}
+.list{margin-bottom:14px}
+.bar{height:12px;background:#0f3d44;margin:4px 0 6px;max-width:60ch}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red) 0 33%,var(--teal) 33% 66%,var(--sun) 66%);background-size:60ch 100%}
+input{font:16px "JetBrains Mono",ui-monospace,monospace;width:min(100%,38ch);min-height:44px;padding:0 12px;background:#0f3d44;color:var(--milk);border:1px solid var(--teal);border-radius:4px}
+#t label{display:block;margin-bottom:6px}
+#f{margin-top:auto;padding-top:16px;color:var(--soft);font-size:13px}#f code{color:var(--teal);font:inherit;overflow-wrap:anywhere}
+#f button{font:inherit;color:var(--milk);background:none;border:0;padding:12px 14px 12px 0;cursor:pointer}
+main>small{display:block;padding:12px 0 40px;color:var(--soft);font-size:14px}
+section{background:var(--milk);color:var(--night);padding-block:clamp(32px,5vw,56px)}
+section h2{font:400 30px/1.1 Caprasimo,Georgia,serif;margin:0 0 20px}
+.c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.c h3{margin:0 0 6px;font-size:18px}.c p{margin:0}
+pre{overflow-x:auto;background:var(--night);color:var(--milk);padding:16px 18px;border-radius:8px;font:15px/1.7 "JetBrains Mono",ui-monospace,monospace;margin:28px 0 0}
+@media(max-width:700px){.c{grid-template-columns:1fr}#w{font-size:14px}#t{margin:0;border:0;padding:16px;min-height:600px}.hero{gap:16px}.hero svg{width:104px}.hero strong{font-size:18px}.it,.row{grid-template-columns:2ch 1fr}.it{padding-block:8px}.it span,.row span{grid-column:2}}
+</style></head><body>
+<header><h1>Casa Alameda in your terminal</h1><p>A working mock. Use the arrow keys and Enter, or click. Nothing here is connected to a real server.</p></header>
+<main><nav id="n" aria-label="Screens"></nav>
+<div id="w"><div id="b"><i></i><i></i><i></i><span>casa-alameda</span></div><div id="t" tabindex="0" role="application" aria-label="Terminal"></div></div>
+<small>Servers, databases and versions are examples. Editions, sizes and the number of tables come from the real data set.</small></main>
+<section><div class="in"><h2>Made for a laptop</h2><div class="c">
+<div><h3>Missed days don't matter</h3><p>If the laptop was off for two weeks, the next refresh adds all fourteen days at once.</p></div>
+<div><h3>Your servers are remembered</h3><p>You type the address once. Passwords go to your own PostgreSQL password file, and only if you say so.</p></div>
+<div><h3>Other databases are safe</h3><p>The tool only changes databases it created. Anything else on the server is never touched.</p></div></div>
+<pre>curl -fsSL https://raw.githubusercontent.com/marinoscar/casa-alameda/main/install.sh | bash
+casa-alameda</pre></div></section>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const C=['#ff5a36','#2fc4b2','#ffc83d'];
+// the wheel as Braille dots: 2 x 4 dots in a character, one color in a character
+const wheel=(()=>{const N=52,at=(x,y)=>{const r=Math.hypot(x,y);if(r<.17)return 3;let a=(Math.atan2(x,-y)*180/Math.PI+380)%360;const k=Math.floor(a/40),o=(a%40-20)*Math.PI/180,u=r*Math.cos(o),v=Math.abs(r*Math.sin(o)),q=(u-.3)/.68;return q>0&&q<1&&v<.205*Math.pow(Math.sin(Math.PI*Math.pow(q,1.15)),.75)?k%3:-1};
+let s='';for(let cy=0;cy<N/4;cy++)for(let cx=0;cx<N/2;cx++){const dots=[],n=[0,0,0,0];for(let j=0;j<4;j++)for(let i=0;i<2;i++){const x=cx*2+i,y=cy*4+j,k=at((x+.5)/N*2-1,(y+.5)/N*2-1);if(k>=0){n[k]++;dots.push([x,y])}}
+const c=[...C,'#fff1d6'][n.indexOf(Math.max(...n))];for(const[x,y]of dots)s+=`<circle cx="${x+.5}" cy="${y+.5}" r=".39" fill="${c}"/>`}
+return `<svg viewBox="0 0 ${N} ${N}" role="img" aria-label="The painted wheel">${s}</svg>`})();
+let v={name:'casa_alameda_test',srv:'demo-server',ed:'small',db:'casa_demo',conf:'',cur:'home',st:[]},sel=0,timer=0;
+const now=new Date(),pad=n=>String(n).padStart(2,'0'),day=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const row=(m,a,b)=>`<div class="row"><i class="${{'✓':'g','!':'y','✗':'r','·':'d'}[m]}" style="font-style:normal">${m}</i><b style="font-weight:400">${a}</b><span class="d">${b}</span></div>`;
+const rows=a=>`<div class="list">${a.map(x=>row(...x)).join('')}</div>`,p=(t,c='')=>`<p class="${c}">${t}</p>`;
+const bad=()=>{const n=v.name;return !n?'Type a name.':!/^[a-z_][a-z0-9_]{0,49}$/.test(n)?'Use small letters, digits and _, and start with a letter.':['casa_alameda','casa_demo'].includes(n)?`${n} already holds Casa Alameda. Refresh it instead, or choose another name.`:['orders','postgres'].includes(n)?`${n} exists and is not a Casa Alameda database. It will not be touched.`:''};
+const size=()=>v.ed==='full'?'3.7 GB':'1.2 GB';
+const S={
+home:{n:'Menu',t:'Menu',h:()=>`<div class="hero">${wheel}<div><p><strong>Casa Alameda</strong></p><p class="d">A coffee company in a database,</p><p class="d">always up to date.</p><p style="margin-top:12px!important"><span class="g">●</span> demo-server <span class="d">connected</span></p><p><span class="y">!</span> 1 database is behind</p></div></div>`,
+ i:[['Deploy a new database','','server'],['My databases','2 on demo-server','dbs'],['Refresh to today','casa_demo is 12 days behind','refresh'],['Back up or restore','','backup'],['Doctor','1 thing to fix','doctor'],['Update this tool','1.1.0 is out','update']],c:''},
+doctor:{n:'Doctor',t:'Doctor',h:()=>p('This laptop','d')+rows([['✓','Node','24.4, needs 22 or later'],['✓','PostgreSQL client','psql 16.4'],['!','Backups','pg_dump 16 is older than the server (17)'],['✓','Disk space','48 GB free, a load needs 4 GB']])+p('demo-server','d')+rows([['✓','Connection','PostgreSQL 17.2, answers in 38 ms'],['✓','Your rights','may create databases and logins'],['!','casa_demo','12 days behind'],['✓','casa_alameda','current, all 16 checks pass']])+p('<span class="y">To fix backups:</span> brew install postgresql@17'),i:[['Refresh casa_demo','','refresh'],['Check again','','doctor']],c:'doctor'},
+server:{n:'Deploy',t:'Deploy · 1 of 4 · Server',h:()=>p('Where should the database go?'),i:[['demo-server','db.example.com, PostgreSQL 17','name',()=>v.srv='demo-server'],['This laptop','localhost, PostgreSQL 16','name',()=>v.srv='this laptop'],['Add a server…','address, user and password','add']],c:'deploy'},
+add:{t:'Deploy · Add a server',h:()=>rows([['·','Address','db.example.com'],['·','Port','5432'],['·','User','casa_admin'],['·','Password','••••••••••••'],['·','Encryption','required']]),i:[['Test and save','keeps the password in ~/.pgpass','name'],['Test, do not keep the password','asks each time','name']],c:'server add'},
+name:{n:'Database name',t:'Deploy · 2 of 4 · Database name',h:()=>`<label for="nm">Name of the new database on ${v.srv}</label><p><input id="nm" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(v.name)}"></p><p id="ms"></p>`+p('Try <b>casa_alameda</b> or <b>orders</b> to see what a taken name does.','d'),i:[['Continue','','edition']],c:'deploy --database '},
+edition:{t:'Deploy · 3 of 4 · Edition',h:()=>p('How much data?'),i:[['Small','5 shops open, 3.2 million tickets, 1.2 GB','review',()=>v.ed='small'],['Full','20 shops open, 9.9 million tickets, 3.7 GB','review',()=>v.ed='full']],c:'deploy --edition small|full'},
+review:{t:'Deploy · 4 of 4 · Review',h:()=>p('This will create:')+rows([['·','Server',v.srv],['·','Database',esc(v.name)],['·','Read-only login',esc(v.name)+'_reader'],['·','Edition',`${v.ed}, about ${size()}`],['·','History','January 2023 to now']])+p('The login can read the business tables, not the answer key.','d'),i:[['Deploy','','run'],['Change the name','','name']],c:()=>`deploy --server "${v.srv}" --database ${v.name} --edition ${v.ed}`},
+run:{n:'Progress',t:'Deploy · Working',job:()=>[['Create the database',esc(v.name)],['Simulate four years','2023, 2024, 2025, 2026'],['Load 63 tables',size()],['Create the read-only login',esc(v.name)+'_reader'],['Check the figures','16 checks']],
+ done:()=>p(`<span class="g">Done.</span> ${esc(v.name)} runs up to this minute.`)+rows([['·','Database',esc(v.name)],['·','Login',esc(v.name)+'_reader'],['·','Password','•••••••••••• (press c to copy)']]),i:[['Keep it current','','sched'],['Back to the menu','','home']],c:'deploy'},
+dbs:{n:'Databases',t:'My databases',h:()=>p('On demo-server')+rows([['✓','casa_alameda','full · 3.7 GB · 6 hours ago · refreshes daily'],['!','casa_demo','small · 1.2 GB · 12 days ago · by hand']])+p('Other databases on the server are not shown and never touched.','d'),i:[['Refresh casa_demo','adds 12 days','refresh'],['Change the schedule','','sched'],['Back up casa_demo','','brun'],['Remove casa_demo…','','remove']],c:'list'},
+refresh:{n:'Refresh',t:'Refresh · casa_demo',job:()=>[['Find the last day','12 days ago'],['Simulate the new days','12 days'],['Write what is new or changed','in one step: all or nothing'],['Check the figures','16 checks']],done:()=>p('<span class="g">Done.</span> casa_demo runs up to this minute. Earlier days did not change.'),i:[['Refresh it every day','','sched'],['Back to the menu','','home']],c:'refresh --database casa_demo'},
+sched:{n:'Schedule',t:'Keep it current',h:()=>p('When should casa_demo be refreshed?'),i:[['Every morning, from this laptop','if it is asleep, when it wakes up','schedok'],['Every night, on the server','a small Docker container does it','schedok'],['Only when I ask','','dbs']],c:'schedule --database casa_demo --daily 07:30'},
+schedok:{t:'Keep it current',h:()=>p('<span class="g">Saved.</span> casa_demo will be refreshed every day.')+p('If a refresh fails, the menu and the doctor say so.','d'),i:[['Back to the menu','','home']],c:'schedule'},
+backup:{n:'Back up',t:'Back up or restore',h:()=>p('In ~/casa-alameda/backups')+rows([['·',`casa_demo-${day}.dump`,'small · 126 MB']])+p('You can always rebuild the same data. A backup keeps what you changed yourself.','d'),i:[['Back up casa_demo','about 126 MB','brun'],['Back up casa_alameda','','brun2'],['Restore a file…','into a new database','rrun']],c:'backup'},
+brun:{t:'Back up · casa_demo',job:()=>[['Read the database','1.2 GB'],['Write the file',`casa_demo-${day}.dump`],['Check the file','can be read back']],done:()=>p('<span class="g">Done.</span> 126 MB in ~/casa-alameda/backups'),i:[['Back to the menu','','home']],c:'backup --database casa_demo'},
+rrun:{t:'Restore',job:()=>[['Create the database','casa_demo_restored'],['Load the file',`casa_demo-${day}.dump`],['Check the figures','16 checks']],done:()=>p('<span class="g">Done.</span> casa_demo is still there. The copy is casa_demo_restored.'),i:[['Back to the menu','','home']],c:`restore casa_demo-${day}.dump --database casa_demo_restored`},
+update:{n:'Update',t:'Update this tool',h:()=>rows([['·','You have','1.0.0'],['·','New','1.1.0, adds catering orders']])+p('<span class="y">!</span> This version changes the history of the company. Your databases keep working, but need a rebuild before the next refresh.')+p('A rebuild makes a new database beside the old one, checks it, then swaps the names.','d'),i:[['Update and rebuild my databases','','urun'],['Update the tool only','','home'],['Not now','','home']],c:'update --rebuild'},
+urun:{t:'Update · Working',job:()=>[['Install 1.1.0',''],['Build casa_alameda beside the old one','3.7 GB'],['Build casa_demo beside the old one','1.2 GB'],['Check both','16 checks each'],['Swap the names','the old ones are kept as _old']],done:()=>p('<span class="g">Done.</span> Remove the _old databases when you are happy.'),i:[['Back to the menu','','home']],c:'update --rebuild'},
+remove:{n:'Remove',t:'Remove · casa_demo',h:()=>p('<span class="r">This deletes the database casa_demo and its login for good.</span>')+rows([['·','Holds','small edition, 1.2 GB'],['·','Last backup','today, 126 MB']])+`<label for="rm">Type the name of the database to go on</label><p><input id="rm" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(v.conf)}"></p><p id="ms"></p>`,i:[['Keep it','','dbs'],['Remove casa_demo','','gone']],c:'remove --database casa_demo'},
+gone:{t:'Remove · casa_demo',h:()=>p('<span class="g">Removed.</span> The database and its login are gone. The backup is still in ~/casa-alameda/backups.'),i:[['Back to the menu','','home']],c:'remove'}};
+S.brun2={...S.brun,t:'Back up · casa_alameda',job:()=>[['Read the database','3.7 GB'],['Write the file',`casa_alameda-${day}.dump`],['Check the file','can be read back']],done:()=>p('<span class="g">Done.</span> Saved in ~/casa-alameda/backups'),c:'backup --database casa_alameda'};
+const T=Object.keys(S).filter(k=>S[k].n);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let tick=99;
+function msg(){const m=$('ms');if(!m)return;if(v.cur==='name'){const e=bad();m.className=e?'y':'g';m.textContent=e||'✓ This name is free.';$('cm').textContent='casa-alameda deploy --database '+v.name}else{m.className='y';m.textContent=!v.conf||v.conf==='casa_demo'?'':'That is not the name.'}}
+function draw(){const s=S[v.cur],j=s.job?.(),end=!j||tick>=j.length*4;
+let h=s.h?.()??'';if(j){const k=Math.floor(tick/4);h=rows(j.map(([a,b],i)=>[i<k?'✓':'·',i===k&&!end?`<b class="y">${a}</b>`:a,b]))+(end?s.done():`<div class="bar" role="progressbar" aria-valuenow="${Math.round(tick/j.length*25)}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i style="width:${tick/j.length*25}%"></i></div>`+p(`${Math.round(tick/j.length*25)}% · ctrl-c stops, nothing is left half done`,'d'))}
+const it=end?s.i:[],c=typeof s.c==='function'?s.c():s.c;sel=Math.min(sel,Math.max(0,it.length-1));
+$('t').innerHTML=`<h2>Casa Alameda <small>1.0.0 ·</small> <b>${s.t}</b></h2>${h}<div>${it.map(([a,b],i)=>`<button class="it${i===sel?' on':''}" data-i="${i}" tabindex="-1"><b>${i+1}. ${a}</b><span>${b}</span></button>`).join('')}</div><div id="f">${v.cur==='home'?'↑↓ move · enter select · 1-9 jump · q quit':`<button data-back tabindex="-1">← esc back</button> ↑↓ move · enter select<br>Same as <code id="cm">casa-alameda ${esc(c)}</code>`}</div>`;msg();
+$('n').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.k===v.cur))}
+function show(k,back){clearInterval(timer);if(!S[k])k='home';if(!back&&k!==v.cur)v.st.push(v.cur);if(k==='home')v.st=[];v.cur=k;sel=0;tick=99;if(S[k].job&&!still){tick=0;timer=setInterval(()=>{tick++;if(tick>=S[k].job().length*4)clearInterval(timer);draw()},170)}draw();
+const f=document.querySelector('#t input');if(f&&touched){f.focus();f.setSelectionRange(99,99)}else if(touched)$('t').focus({preventScroll:true})}
+let touched=false;
+function go(i){touched=true;const x=S[v.cur].i[i];if(!x)return;if(v.cur==='name'&&bad())return $('nm').focus();if(x[2]==='gone'&&v.conf!=='casa_demo'){$('ms').className='y';$('ms').textContent='Type casa_demo first.';return $('rm').focus()}x[3]?.();show(x[2]);if(x[2]==='gone')v.conf=''}
+const back=()=>{touched=true;show(v.st.pop()||'home',true)};
+const ready=()=>!S[v.cur].job||tick>=S[v.cur].job().length*4;
+$('n').innerHTML=T.map(k=>`<button data-k="${k}">${S[k].n}</button>`).join('');
+$('n').onclick=e=>{const k=e.target.dataset.k;if(k)show(k)};
+$('t').onclick=e=>{if(e.target.closest('[data-back]'))return back();const b=e.target.closest('.it');if(b)go(+b.dataset.i)};
+$('t').oninput=e=>{if(e.target.id==='nm')v.name=e.target.value.trim();if(e.target.id==='rm')v.conf=e.target.value.trim();msg()};
+$('t').onkeydown=e=>{const typing=e.target.tagName==='INPUT',n=ready()?S[v.cur].i.length:0;
+if(e.key==='Escape'){e.preventDefault();back()}else if(e.key==='Enter'){e.preventDefault();if(n)go(sel)}
+else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&n){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:n-1))%n;$('t').querySelectorAll('.it').forEach((b,i)=>b.classList.toggle('on',i===sel))}
+else if(!typing&&/^[1-9]$/.test(e.key)&&+e.key<=n)go(+e.key-1)};
+const start=d=>{if(d?.cur)v={...v,...d};show(v.cur,true)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>v);hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
