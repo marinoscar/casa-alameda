@@ -44,7 +44,7 @@ export function AddServer({ next }) {
   };
   const fields = [field('host', 'Address', { hint: 'such as db.example.com' }), field('port', 'Port'), field('user', 'User', { hint: 'may create databases' }), field('password', 'Password', { secret: true })];
   if (more >= 0) fields.push(field('sslmode', 'Encryption', { choices: ENCRYPTION }), field('ssh', 'SSH tunnel', { hint: 'rarely needed: user@host' }), field('start', 'Sign-in database', { hint: 'one that exists already' }), field('name', 'Short name', { hint: 'empty: the address' }));
-  const items = state.busy ? [] : [{ name: 'Test and save', text: 'keeps the password in ~/.pgpass', run: () => save(true) }, { name: 'Test, do not keep the password', text: 'asks each time', run: () => save(false) }, ...(more >= 0 ? [] : [{ name: 'More options…', text: 'encryption, SSH tunnel, sign-in database, short name', run: () => setMore(ENCRYPT) }])];
+  const items = state.busy ? [] : [{ name: 'Test and save', text: 'keeps the password in ~/.pgpass', run: () => save(true) }, { name: 'Test, do not keep the password', text: 'asks each time', run: () => save(false) }, ...(more >= 0 ? [] : [{ name: 'More options…', text: 'encryption, SSH, sign-in database, short name', run: () => setMore(ENCRYPT) }])];
   const open = openTraffic(v);
   return h(Screen, { first: Math.max(0, more), title: 'Add a server', command: 'server add <name> --host <address> --user <user>', fields, items },
     h(Hint, null, `This is only the connection. You name the new database ${next?.[0] === 'deployName' ? 'in the next step' : 'when you deploy it'}.`),
