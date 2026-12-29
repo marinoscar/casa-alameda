@@ -20,7 +20,7 @@ let made;
 async function everything(connection) {
   const tables = (await ask(connection, "SELECT schemaname || '.' || quote_ident(tablename) FROM pg_tables WHERE schemaname !~ '^(pg_|information_schema)' ORDER BY 1")).map(([t]) => t);
   const rows = await ask(connection, tables.map((t) => `SELECT '${t}', count(*), sum(hashtextextended(t::text, 0)) FROM ${t} t`).join(' UNION ALL ') + ' ORDER BY 1');
-  const rest = await ask(connection, "SELECT c.oid::regclass, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, col_description(c.oid, a.attnum), obj_description(c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 WHERE c.relkind IN ('r', 'i') AND n.nspname !~ '^(pg_|information_schema)' ORDER BY 1, 2");
+  const rest = await ask(connection, "SELECT c.oid::regclass::text, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, col_description(c.oid, a.attnum), obj_description(c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 WHERE c.relkind IN ('r', 'i') AND n.nspname !~ '^(pg_|information_schema)' ORDER BY 1, 2");
   return { rows, rest: createHash('sha256').update(JSON.stringify(rest)).digest('hex'), described: rest.filter((r) => r[4]).length };
 }
 before(async () => { if (!skip) { await deploy(start, { ...first, asOf: casa.asOfMoment('2023-07-01') }); await send(first, ["CREATE TABLE sales.my_own (x int, t text);\nINSERT INTO sales.my_own VALUES (1, 'café');\nCOMMENT ON TABLE sales.my_own IS 'mine';\n"]); made = await backup(first, { folder }); } });
