@@ -1,12 +1,15 @@
 // The way from the name of a server to a connection. Passwords that a person typed live here, in memory.
-import { CasaError, ask } from '../lib/psql.mjs';
+import { CasaError } from '../lib/psql.mjs';
+import { greet } from '../lib/server.mjs';
 import { findServer, readConfig, savedPassword } from './config.mjs';
+import { openTunnel } from './tunnel.mjs';
 
 /** The server of the PG* variables, for scripts and for people who saved none. */
 export const VARIABLES = { name: 'PG variables', variables: true };
 
 export class Session {
   #typed = new Map();
+  #tunnels = new Map();
   /** A name, or nothing: then PGHOST wins, then the server used last, then the PG* variables. */
   server(name = '') {
     if (name) return findServer(name);
@@ -20,14 +23,17 @@ export class Session {
     const password = this.#typed.get(server.name);
     if (server.variables) return { password, database: database || process.env.PGDATABASE || 'postgres' };
     const { host, port, user, sslmode, start = 'postgres' } = server;
-    return { host, port, user, sslmode: sslmode ?? 'prefer', password: password ?? savedPassword(server), database: database || start };
+    const connection = { host, port, user, sslmode: sslmode ?? 'prefer', password: password ?? savedPassword(server), database: database || start };
+    if (!server.ssh) return connection;
+    const key = `${server.ssh} ${host} ${port}`;
+    if (!this.#tunnels.has(key) || (await this.#tunnels.get(key).catch(() => ({ closed: true }))).closed) this.#tunnels.set(key, openTunnel(server));
+    return { ...connection, hostaddr: '127.0.0.1', port: (await this.#tunnels.get(key)).port }; // the name stays, so that a certificate can be checked
   }
-  /** { version, major, mayCreateDatabases, mayCreateLogins, ms }; asks the server, so it fails when that cannot be reached. */
+  /** What `greet` says and how long it took; fails when the server cannot be reached. */
   async greet(server, options) {
     const connection = await this.open(server);
     const at = Date.now();
-    const [[version, number, databases, logins]] = await ask(connection, "SELECT split_part(current_setting('server_version'), ' ', 1), current_setting('server_version_num')::int / 10000, rolcreatedb OR rolsuper, rolcreaterole OR rolsuper FROM pg_roles WHERE rolname = current_user", options);
-    return { version, major: Number(number), mayCreateDatabases: databases === 't', mayCreateLogins: logins === 't', ms: Date.now() - at };
+    return { ...await greet(connection, options), ms: Date.now() - at };
   }
 }
 /** A question in the terminal whose answer is not shown. */

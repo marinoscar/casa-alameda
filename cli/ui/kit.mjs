@@ -3,6 +3,9 @@ import { Box, Text, useApp, useInput, usePaste, useWindowSize } from 'ink';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { C, h } from './theme.mjs';
 
+/** Work that must end well when the program is told to stop: { stop, ended }. */
+export const running = new Set();
+
 export const Ui = createContext(null);
 /** { go(screen, props), back(), home(), quit(), session, version, notes } */
 export const useUi = () => useContext(Ui);
@@ -47,7 +50,7 @@ function Field({ field, on, cursor }) {
  * fields: [{ label, value, set, secret, choices: [[value, text]], hint }]
  * items: [{ name, text, run }]; `command` is what does the same without questions.
  */
-export function Screen({ title, command, fields = [], items = [], children, keys = {}, onBack, first = 0 }) {
+export function Screen({ title, command, fields = [], items = [], children, keys = {}, onBack, onStop, first = 0 }) {
   const ui = useUi();
   const { exit } = useApp();
   const { columns, narrow } = useSize();
@@ -69,6 +72,7 @@ export function Screen({ title, command, fields = [], items = [], children, keys
   };
   usePaste(insert);
   useInput((input, key) => {
+    if (onStop) { if (key.ctrl && input === 'c') onStop(); return; }
     if (key.ctrl && input === 'c') { ui.quit(); exit(); return; }
     if (key.escape) { (onBack ?? ui.back)(); return; }
     if (key.upArrow || (key.tab && key.shift)) { move(-1); return; }
@@ -104,6 +108,40 @@ export function Screen({ title, command, fields = [], items = [], children, keys
     fields.length ? h(Box, { flexDirection: 'column', marginBottom: 1 }, fields.map((f, i) => h(Field, { key: f.label, field: f, on: here === i, cursor: here === i ? cursor : [...f.value].length }))) : null,
     h(Box, { flexDirection: 'column' }, list),
     h(Box, { flexDirection: 'column', marginTop: 1 },
-      h(Text, { color: C.soft }, ui.atHome ? `${narrow ? '' : '↑↓ move · '}enter select · 1-9 jump · q quit` : `esc back · ${narrow ? '' : '↑↓ move · '}enter ${fields.length ? 'next' : 'select'}`),
+      h(Text, { color: C.soft }, onStop ? 'ctrl-c stops, nothing is left half done' : ui.atHome ? `${narrow ? '' : '↑↓ move · '}enter select · 1-9 jump · q quit` : `esc back · ${narrow ? '' : '↑↓ move · '}enter ${fields.length ? 'next' : 'select'}`),
       command ? h(Text, { color: C.soft }, 'Same as ', h(Text, { color: C.teal }, `casa-alameda ${command}`)) : null));
+}
+
+const BAR = 40;
+const Bar = ({ part }) => { const n = Math.round(part * BAR); return h(Box, { marginBottom: 1 }, h(Text, null, '   ', h(Text, { color: C.teal }, '█'.repeat(n)), h(Text, { color: C.line }, '░'.repeat(BAR - n)), h(Text, { color: C.soft }, ` ${Math.floor(part * 100)}%`))); };
+/**
+ * Runs work and shows its steps: [{ key, name, text, weight }]. work({ signal, onStep }) calls
+ * onStep({ step, done, total, text }). `result(value)` gives { body, items, keys } for the end.
+ */
+export function Job({ title, command, steps, work, result }) {
+  const ui = useUi();
+  const [at, setAt] = useState({ step: steps[0].key, part: 0, texts: {} });
+  const [end, setEnd] = useState(null);
+  const stopper = useRef(null);
+  const [stopping, setStopping] = useState(false);
+  useEffect(() => {
+    stopper.current = new AbortController();
+    const onStep = ({ step, done = 0, total = 1, text }) => { if (steps.some((s) => s.key === step)) setAt((old) => ({ step, part: total ? done / total : 0, texts: text ? { ...old.texts, [step]: text } : old.texts })); };
+    const entry = { stop: () => stopper.current.abort() };
+    entry.ended = work({ signal: stopper.current.signal, onStep }).then((value) => setEnd({ value }), (error) => setEnd({ error })).finally(() => running.delete(entry));
+    running.add(entry);
+    return entry.stop;
+  }, []);
+  const now = steps.findIndex((s) => s.key === at.step);
+  const total = steps.reduce((n, s) => n + (s.weight ?? 1), 0);
+  const before = steps.slice(0, now).reduce((n, s) => n + (s.weight ?? 1), 0);
+  const done = end && !end.error;
+  const rows = steps.map((s, i) => ({ mark: done || i < now ? 'ok' : end && i === now ? 'bad' : 'dot', strong: !end && i === now, name: s.name, text: at.texts[s.key] ?? s.text }));
+  const shown = done ? result(end.value) : null;
+  const items = done ? shown.items ?? [{ name: 'Back to the menu', run: ui.home }] : end ? [{ name: 'Back', run: ui.back }, { name: 'Doctor', text: 'looks for the reason', run: () => ui.swap('doctor') }] : [];
+  return h(Screen, { title, command, items, keys: shown?.keys, onBack: done ? ui.home : undefined, onStop: end ? undefined : () => { setStopping(true); stopper.current.abort(); } },
+    h(Rows, { rows }),
+    end ? null : stopping ? h(P, { color: C.sun }, 'Stopping, and removing what this run made…') : h(Bar, { part: Math.min(1, (before + at.part * (steps[now].weight ?? 1)) / total) }),
+    end?.error ? h(Problem, { error: end.error }) : null,
+    shown?.body ?? null);
 }

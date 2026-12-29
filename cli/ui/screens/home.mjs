@@ -15,7 +15,9 @@ export function Home() {
   const state = none ? [C.sun, '!', ''] : hello.loading ? [C.soft, '○', 'connecting…'] : hello.data ? [C.teal, '●', 'connected'] : hello.error.code === 'PASSWORD' ? [C.sun, '!', 'needs a password'] : [C.red, '✗', hello.error.code === 'NO_CLIENT' ? 'psql is missing' : 'cannot be reached'];
   const items = [
     ...(hello.error?.code === 'PASSWORD' ? [{ name: 'Type the password', text: `for ${where(server)}`, run: () => ui.go('password', { server }) }] : []),
+    { name: 'Deploy a new database', text: none ? 'add your server first' : '', run: () => (none ? ui.go('addServer', { next: ['deployName'] }) : ui.go('deployName')) },
     { name: none ? 'Add your server' : 'Servers', text: server.variables ? 'none saved yet' : `using ${server.name}`, run: () => ui.go(none ? 'addServer' : 'servers') },
+    { name: 'Doctor', text: 'is everything there?', run: () => ui.go('doctor') },
   ];
   return h(Screen, { title: 'Menu', items },
     h(Box, { marginBottom: 1, gap: 3, alignItems: 'center' },

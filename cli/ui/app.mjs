@@ -1,20 +1,25 @@
 // The terminal UI: a stack of screens. Opened by casa-alameda without a command.
 import { render } from 'ink';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { session } from '../commands.mjs';
-import { Ui } from './kit.mjs';
+import { Ui, running } from './kit.mjs';
+import { DeployEdition, DeployName, DeployReview, DeployRun } from './screens/deploy.mjs';
+import { Doctor } from './screens/doctor.mjs';
 import { Home } from './screens/home.mjs';
 import { AddServer, ForgetServer, Password, Servers } from './screens/servers.mjs';
 import { h } from './theme.mjs';
 
-const SCREENS = { home: Home, servers: Servers, addServer: AddServer, forgetServer: ForgetServer, password: Password };
+const SCREENS = { home: Home, servers: Servers, addServer: AddServer, forgetServer: ForgetServer, password: Password, doctor: Doctor, deployName: DeployName, deployEdition: DeployEdition, deployReview: DeployReview, deployRun: DeployRun };
 
 export function App({ version, start = [['home']] }) {
   const [stack, setStack] = useState(start);
+  const draft = useRef({});
   const [name, props] = stack.at(-1);
   const ui = useMemo(() => ({
     session, version,
     go: (screen, more) => setStack((s) => [...s, [screen, more]]),
+    swap: (screen, more) => setStack((s) => [...s.slice(0, -1), [screen, { ...more, time: Date.now() }]]),
+    draft: draft.current, // what a person typed on the way through several screens
     back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     home: () => setStack([['home', { time: Date.now() }]]),
     quit: () => {},
@@ -23,5 +28,6 @@ export function App({ version, start = [['home']] }) {
 }
 export async function openUi(version) {
   const app = render(h(App, { version }), { alternateScreen: true, exitOnCtrlC: false });
+  for (const name of ['SIGTERM', 'SIGHUP']) process.once(name, async () => { const all = [...running]; for (const r of all) r.stop(); await Promise.all(all.map((r) => r.ended)); app.unmount(); });
   await app.waitUntilExit();
 }
