@@ -1,25 +1,35 @@
 #!/usr/bin/env node
 /**
  * Casa Alameda: an invented coffee company whose data always run up to now.
- * Node 22 or later, no packages. All commands but `sql` need psql, which reads PGHOST,
- * PGPORT, PGUSER, PGPASSWORD and PGDATABASE as usual. See README.md.
+ * Without a command it opens the terminal UI. All commands but `sql` need psql. Without a saved
+ * server they use PGHOST, PGPORT, PGUSER, PGPASSWORD and PGDATABASE. See README.md.
+ * This file and lib/ work without the packages, as in the Docker image; cli/ is loaded when needed.
  *
  * Exit codes: 0 done, 1 failed or a check did not pass, 2 wrong usage.
  */
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import * as casa from './lib/api.mjs';
-import { parseArgs } from './lib/args.mjs';
+import { COMMANDS, parseArgs } from './lib/args.mjs';
 import { asOfMoment, isoTime, nextRun } from './lib/dates.mjs';
 
-const USAGE = `Usage: node casa-alameda.mjs <command> [options]
+const USAGE = `Usage: casa-alameda [command] [options]      without a command: the menu
+Data
   load      creates the data in an empty database     --edition small|full  --reader <role>  --seed <text>  --as-of YYYY-MM-DD
   refresh   adds what happened since; run it daily    --as-of YYYY-MM-DD
   check     is it current, and does it add up?        --max-age-hours <30>
   status    up to when, and how much it holds
   keep      loads if empty, then refreshes every day  --at <HH:MM, UTC>  and the options of load
   sql       writes a file for psql instead            --out <file.sql>   and the options of load
-All but sql take --database <name> (or PGDATABASE). Without --as-of the data end now.`;
+Servers
+  server add <name>     --host <address> --user <user>  --port <5432>  --encryption prefer|require|verify-full|disable
+                        --start-database <postgres>  --save-password
+  server list | server use <name> | server remove <name>
+
+The commands take --server <name> and --database <name>. Without --server: PGHOST and the other PG
+variables when they are set, else the server you used last. Without --as-of the data end now.`;
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 const connection = {};
 const stopper = new AbortController();
@@ -68,7 +78,6 @@ async function keep(opts) {
   }
 }
 async function main(opts) {
-  if (opts.database) connection.database = opts.database;
   if (opts.command === 'check') return check(opts);
   if (opts.command === 'status') return status();
   if (opts.command === 'keep') return keep(opts);
@@ -84,6 +93,21 @@ async function main(opts) {
   return 0;
 }
 
+/** Runs on the PG variables, or on a saved server when there is one and PGHOST is not set. */
+async function onServer(opts) {
+  const direct = () => { if (opts.database) connection.database = opts.database; return main(opts); };
+  if (opts.command === 'sql' || opts.command === 'keep') return direct();
+  if (!opts.server && process.env.PGHOST && (process.env.PGPASSWORD || !process.stdin.isTTY)) return direct();
+  const { session } = await import('./cli/commands.mjs');
+  const { withConnection } = await import('./cli/session.mjs');
+  return withConnection(session, session.server(opts.server), opts.database, (c) => { Object.assign(connection, c); return main(opts); });
+}
+
+if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && !process.env.CASA_NO_UI) {
+  const { openUi } = await import('./cli/ui/app.mjs');
+  await openUi(version);
+  process.exit(0);
+}
 let opts;
 try {
   opts = parseArgs(process.argv.slice(2));
@@ -93,4 +117,8 @@ try {
   process.exit(2);
 }
 if (opts.command === 'help') { console.log(USAGE); process.exit(0); }
-try { process.exitCode = await main(opts); } catch (error) { console.error(error.message); process.exitCode = 1; }
+if (opts.command === 'version') { console.log(`casa-alameda ${version}`); process.exit(0); }
+try {
+  const commands = Object.hasOwn(COMMANDS[opts.command], 'core') ? null : await import('./cli/commands.mjs');
+  process.exitCode = commands ? await commands.runCommand(opts) : await onServer(opts);
+} catch (error) { console.error(error.message); process.exitCode = 1; }

@@ -1,0 +1,29 @@
+import { Box, Text } from 'ink';
+import { useMemo } from 'react';
+import { Screen, useSize, useUi, useWork } from '../kit.mjs';
+import { C, h, wheel } from '../theme.mjs';
+
+const where = (server) => (server.variables ? process.env.PGHOST ?? 'this computer' : server.name);
+export function Home() {
+  const ui = useUi();
+  const { rows, narrow } = useSize();
+  const server = ui.session.server();
+  const hello = useWork((signal) => ui.session.greet(server, { signal }), [server.name]);
+  const size = narrow || rows < 32 ? 16 : 24;
+  const lines = useMemo(() => wheel(size), [size]);
+  const none = server.variables && !process.env.PGHOST && Boolean(hello.error); // nothing was set up yet
+  const state = none ? [C.sun, '!', ''] : hello.loading ? [C.soft, '○', 'connecting…'] : hello.data ? [C.teal, '●', 'connected'] : hello.error.code === 'PASSWORD' ? [C.sun, '!', 'needs a password'] : [C.red, '✗', hello.error.code === 'NO_CLIENT' ? 'psql is missing' : 'cannot be reached'];
+  const items = [
+    ...(hello.error?.code === 'PASSWORD' ? [{ name: 'Type the password', text: `for ${where(server)}`, run: () => ui.go('password', { server }) }] : []),
+    { name: none ? 'Add your server' : 'Servers', text: server.variables ? 'none saved yet' : `using ${server.name}`, run: () => ui.go(none ? 'addServer' : 'servers') },
+  ];
+  return h(Screen, { title: 'Menu', items },
+    h(Box, { marginBottom: 1, gap: 3, alignItems: 'center' },
+      rows < 20 ? null : h(Box, { flexDirection: 'column', flexShrink: 0 }, lines.map((line, i) => h(Text, { key: i }, line.map((s, j) => h(Text, { key: j, color: s.color }, s.text))))),
+      h(Box, { flexDirection: 'column' },
+        h(Text, { color: C.milk, bold: true }, 'Casa Alameda'),
+        h(Text, { color: C.soft }, 'A coffee company in a database, always up to date.'),
+        h(Text, null, ' '),
+        h(Text, { color: C.milk }, h(Text, { color: state[0] }, state[1]), none ? ' No server yet' : ` ${where(server)} `, h(Text, { color: C.soft }, state[2])),
+        hello.error && !none && hello.error.code !== 'PASSWORD' ? h(Text, { color: C.soft }, hello.error.message.split('\n')[0]) : null)));
+}
