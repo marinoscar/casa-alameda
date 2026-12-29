@@ -1,10 +1,11 @@
 // The commands beyond the simulator's own. Each has a screen that does the same.
-import { asOfMoment, isoTime } from '../lib/api.mjs';
-import { doctor } from '../lib/doctor.mjs';
+import { asOfMoment, isoTime, read, refresh } from '../lib/api.mjs';
+import { ageOf, daysOrHours, doctor, isBehind } from '../lib/doctor.mjs';
 import { CasaError } from '../lib/psql.mjs';
-import { deploy, makePassword, nameProblem, readerOf } from '../lib/server.mjs';
+import { deploy, makePassword, nameProblem, ours, readerOf } from '../lib/server.mjs';
 import { readConfig, removeServer, savePassword, saveServer, useServer } from './config.mjs';
 import { createInterface } from 'node:readline/promises';
+import { clearSchedule, dockerSteps, noteRun, scheduleOf, schedules, setSchedule } from './schedule.mjs';
 import { Session, askHidden, withConnection } from './session.mjs';
 
 export const session = new Session();
@@ -33,12 +34,32 @@ export function readerPassword() {
   return { password: makePassword(), shown: true };
 }
 export const tellLogin = (made, shown) => console.log(`Read-only login: ${made.reader}${shown ? `\nIts password, shown only now: ${made.password}` : ''}`);
+export const sizeOf = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
+/** One line about a database. */
+export function tellOf(server, { name, info }) {
+  const s = server.variables ? undefined : scheduleOf(server.name, name);
+  const plan = !s ? 'by hand' : s.last && !s.last.ok ? `the refresh of ${s.at} failed` : `daily at ${s.at}`;
+  return `${info.edition} · ${sizeOf(info.bytes)} · ${info.current ? `${daysOrHours(ageOf(info))} old` : 'needs a rebuild'} · ${plan}`;
+}
+export const needsCare = ({ info }) => !info.current || isBehind(info);
+/** Scheduled refreshes whose last run failed. */
+export const failedRuns = (server) => schedules().filter((s) => s.server === server.name && s.last && !s.last.ok);
+/** A schedule runs without a person, so it must work without what they typed here. */
+export async function planRefresh(server, database, at, signal) {
+  if (server.variables) throw new CasaError('Save the server first: casa-alameda server add', 'NO_SERVER');
+  const alone = new Session();
+  try {
+    if (!await read(await alone.open(server, database), { signal })) throw new CasaError(`${database} does not hold Casa Alameda.`, 'NOT_CASA');
+  } catch (error) { throw error.code === 'PASSWORD' ? new CasaError(`The refresh runs without you, so the password of ${server.name} must be saved. Add the server again and keep the password.`, 'PASSWORD_NEEDED') : error; }
+  return setSchedule(server.name, database, at);
+}
 /** The doctor for a saved server, or for the PG variables. A tunnel that does not open is a finding too. */
 export async function examine(server, options) {
   const serverName = server.variables ? process.env.PGHOST ?? 'PostgreSQL' : server.name;
-  try { return await doctor({ ...options, serverName, connection: await session.open(server) }); } catch (error) {
+  const more = failedRuns(server).map((s) => ({ mark: 'warn', name: 'Daily refresh', text: `${s.database} failed on ${s.last.at.slice(0, 10)}: ${s.last.message}`, fix: `casa-alameda refresh --server ${s.server} --database ${s.database}` }));
+  try { return await doctor({ ...options, more, serverName, connection: await session.open(server) }); } catch (error) {
     if (error.code !== 'SSH') throw error;
-    return doctor({ ...options, more: [{ group: serverName, mark: 'bad', name: 'Connection', text: error.message, fix: 'make ssh work first, with a key and without a question' }] });
+    return doctor({ ...options, more: [...more, { group: serverName, mark: 'bad', name: 'Connection', text: error.message, fix: 'make ssh work first, with a key and without a question' }] });
   }
 }
 const RUN = {
@@ -55,6 +76,39 @@ const RUN = {
     });
     console.log(`Done. ${o.database} runs up to ${isoTime(made.asOf)}, and all checks pass.`);
     tellLogin(made, shown);
+  },
+  async list(o) {
+    const server = session.server(o.server);
+    const found = await withConnection(session, server, '', (c) => ours(c, { signal: stopOnSignal() }));
+    if (!found.length) console.log('No Casa Alameda databases here yet. Create one: casa-alameda deploy --database <name>');
+    for (const d of found) console.log(`${needsCare(d) ? '!' : '✓'} ${d.name.padEnd(24)} ${tellOf(server, d)}`);
+  },
+  async 'refresh all'(o) {
+    const server = session.server(o.server);
+    const signal = stopOnSignal();
+    let failed = 0;
+    await withConnection(session, server, '', async (c) => {
+      for (const { name } of await ours(c, { signal })) {
+        try { console.log(`${name}: the data now run up to ${isoTime((await refresh({ ...c, database: name }, { signal, ...(o.asOf && { asOf: asOfMoment(o.asOf) }) })).asOf)}.`); } catch (error) { if (error.code === 'ABORTED') throw error; failed += 1; console.error(`${name}: ${error.message}`); }
+      }
+    });
+    return failed ? 1 : 0;
+  },
+  /** The run of a schedule: nobody is there, so it leaves a note. */
+  async 'refresh scheduled'(o) {
+    try {
+      const { asOf } = await refresh(await session.open(session.server(o.server), o.database), { signal: stopOnSignal() });
+      noteRun(o.server, o.database, true, `up to ${isoTime(asOf)}`);
+    } catch (error) { noteRun(o.server, o.database, false, error.message.split('\n')[0]); throw error; }
+  },
+  async schedule(o) {
+    const server = session.server(o.server);
+    if (o.off) { console.log(await clearSchedule(server.name, o.database) ? `${o.database} is no longer refreshed from this computer.` : `${o.database} had no schedule here.`); return 0; }
+    if (o.docker) { console.log(dockerSteps(server, o.database, await withConnection(session, server, o.database, (c) => read(c)))); return 0; }
+    if (!o.daily) { const s = scheduleOf(server.name, o.database); console.log(s ? `${o.database} is refreshed daily at ${s.at}, by ${s.way}. Last run: ${s.last ? `${s.last.at.slice(0, 16)}Z, ${s.last.ok ? 'done' : `failed: ${s.last.message}`}` : 'none yet'}` : `${o.database} is refreshed by hand.`); return 0; }
+    const s = await planRefresh(server, o.database, o.daily);
+    console.log(`${o.database} will be refreshed daily at ${s.at}, by ${s.way}.${s.way === 'cron' ? ' Cron skips a run while this computer is off.' : ' A missed run happens when this computer is on again.'}`);
+    return 0;
   },
   async doctor(o) {
     let group = '';

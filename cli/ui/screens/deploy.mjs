@@ -63,5 +63,5 @@ export function DeployRun(props) {
   const login = LoginRows({ server, made: made ?? { database, reader: '', password: '' } });
   return h(Job, { title: 'Deploy · Working', command: commandOf(props), steps: LOAD_STEPS,
     work: async ({ signal, onStep }) => { const value = await deploy(await ui.session.open(server), { database, edition, asOf, signal, onStep: withYears(onStep) }); setMade(value); return value; },
-    result: (value) => ({ keys: login.keys, body: h(Box, { flexDirection: 'column' }, h(P, null, h(Text, { color: C.teal }, 'Done. '), `${database} runs up to ${isoTime(value.asOf)}.`), login.body) }) });
+    result: (value) => ({ keys: login.keys, items: [...(server.variables ? [] : [{ name: 'Keep it current', text: 'a refresh every day', run: () => ui.go('schedule', { server, database }) }]), { name: 'Back to the menu', run: ui.home }], body: h(Box, { flexDirection: 'column' }, h(P, null, h(Text, { color: C.teal }, 'Done. '), `${database} runs up to ${isoTime(value.asOf)}.`), login.body) }) });
 }

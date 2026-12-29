@@ -114,6 +114,10 @@ test('deploy: a taken name is refused while typing, the review runs, and the pas
     const password = (await t.see(/Password +\w{24}/)).match(/Password +(\w{24})/)[1];
     assert.ok(!readFileSync(join(home, 'casa', 'config.json'), 'utf8').includes(password));
     t.close();
+    const r = open({}, [['home'], ['refresh', { server, databases: [name], asOf: casa.asOfMoment('2023-07-13') }]]);
+    assert.match(await r.see(/Done\. /, 60), /Earlier days did not change/);
+    r.close();
+    assert.match((await cli(['list'])).stdout, new RegExp(`! ${name} +small · \\d+ MB · \\d+ days old · by hand`));
     const none = await cli(['deploy', '--server', 'local', '--database', `${name}b`, '--yes']);
     assert.match(none.stderr, /Set CASA_READER_PASSWORD/);
     const listed = await cli(['doctor', '--server', 'local']);

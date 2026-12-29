@@ -9,7 +9,9 @@ export const running = new Set();
 export const Ui = createContext(null);
 /** { go(screen, props), back(), home(), quit(), session, version, notes } */
 export const useUi = () => useContext(Ui);
-export function useSize() { const { columns = 80, rows = 24 } = useWindowSize(); return { columns, rows, narrow: columns < 64 }; }
+/** Read once, by the app: each reader listens to the terminal. */
+export function useTerminal() { const { columns = 80, rows = 24 } = useWindowSize(); return { columns, rows, narrow: columns < 64 }; }
+export const useSize = () => useUi().size;
 /** Runs `work(signal)` when the screen opens and when `keys` change: { loading, data, error }. */
 export function useWork(work, keys = []) {
   const [state, set] = useState({ loading: true });
