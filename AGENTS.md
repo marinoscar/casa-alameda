@@ -51,6 +51,22 @@ All work is tracked in GitHub issues on `marinoscar/casa-alameda`. **Nothing is 
 - Agents that work at the same time use a worktree each: `git worktree add worktrees/12-doctor -b feat/12-doctor origin/main`.
 - Delete the branch and the worktree after the merge.
 
+## MANDATORY: Raise the version
+
+**Every fix raises the version, in the same PR.** `casa-alameda update` compares versions, so a fix without a new one never reaches the people who have the tool.
+
+| The PR has | Raise | Command |
+|---|---|---|
+| a fix | patch, 1.1.0 to 1.1.1 | `npm version patch --no-git-tag-version` |
+| a feature | minor, 1.1.1 to 1.2.0 | `npm version minor --no-git-tag-version` |
+| a change that breaks a command or the API | major, 1.2.0 to 2.0.0 | `npm version major --no-git-tag-version` |
+| only docs, tests or CI | nothing | |
+
+- The command changes `package.json` and `package-lock.json`. Commit both.
+- When another PR was merged first with the same version, raise it again before the merge.
+- Say the new version in the PR and in the report to the user.
+- `KIT_VERSION` is something else: see "Rules of the data".
+
 ## Commits
 
 Conventional Commits: `<type>(<scope>): <imperative summary>`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`. Scopes: `core`, `cli`, `docs`, `brand`, `knecta`, `ci`. Small commits with one intent. A change of behavior comes with its test.
