@@ -5,6 +5,7 @@
   "license": "MIT",
   "private": true,
   "type": "module",
+  "exports": { ".": "./lib/api.mjs", "./package.json": "./package.json" },
   "bin": { "casa-alameda": "./casa-alameda.mjs" },
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test test/*.test.mjs" }
