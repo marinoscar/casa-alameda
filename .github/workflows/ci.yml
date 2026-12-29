@@ -31,4 +31,24 @@ jobs:
       - run: npm test
         env:
           CASA_TEST_DATABASE: '1'
-      - run: docker build .
+      - name: Models and questions on a loaded database
+        run: |
+          createdb casa_alameda
+          node casa-alameda.mjs load --database casa_alameda
+          node --test test/knecta.test.mjs
+        env:
+          CASA_KNECTA_DATABASE: casa_alameda
+      - name: Start with Docker, as the README says
+        env:
+          CASA_OWNER_PASSWORD: owner
+          CASA_READER_PASSWORD: reader'test
+        run: |
+          docker compose up -d --build
+          for i in $(seq 60); do docker compose logs keeper | grep -q 'Next refresh' && break; sleep 5; done
+          docker compose logs keeper
+          docker compose logs keeper | grep -q 'Loaded'
+          ! docker compose logs keeper | grep -q FAIL
+          export PGHOST=127.0.0.1 PGPORT=5440 PGUSER=casa_reader PGPASSWORD="$CASA_READER_PASSWORD" PGDATABASE=casa_alameda
+          test "$(psql -Atc 'SELECT count(*) > 1000000 FROM sales.tickets')" = t
+          ! psql -c 'SELECT * FROM sample_meta.events'
+          ! psql -c 'DELETE FROM finance.budget'

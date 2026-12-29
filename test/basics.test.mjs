@@ -8,6 +8,7 @@ import { eventsOf } from '../lib/events.mjs';
 import { ISSUES } from '../lib/issues.mjs';
 import { ALL_TABLES } from '../lib/out.mjs';
 import { DOMAINS } from '../lib/tables.mjs';
+import { answerKey, dictionary } from '../docs/build.mjs';
 
 test('options: defaults, and a clear refusal of what is wrong', () => {
   assert.equal(parseArgs(['load']).edition, 'small');
@@ -63,4 +64,8 @@ test('every known issue says where it is and what to do', () => {
 
 test('no clock and no chance outside the seeded one', () => {
   for (const name of readdirSync(new URL('../lib/sim/', import.meta.url))) assert.doesNotMatch(readFileSync(new URL(`../lib/sim/${name}`, import.meta.url), 'utf8'), /Math\.random|Date\.now|new Date\(\)/, name);
+});
+
+test('the generated pages are up to date: node docs/build.mjs', () => {
+  for (const [name, text] of [['DATA-DICTIONARY.md', dictionary()], ['ANSWER-KEY.md', answerKey()]]) assert.equal(readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8'), text, name);
 });

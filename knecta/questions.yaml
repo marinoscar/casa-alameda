@@ -1,0 +1,359 @@
+# Business questions for Casa Alameda, with the SQL that answers them.
+# knecta/import-queries.mjs adds them to an ontology; knecta/README.md says how.
+# Many are relative to today, which works because the data are refreshed every day.
+# Tables are named with their schema; the two datasets made from a query by their name only.
+queries:
+
+  # Shop sales and visits
+  - id: ca01
+    question: "How much did the shops sell in each year?"
+    sql: |
+      SELECT EXTRACT(YEAR FROM sales_date) AS year, SUM(net_sales) AS net_sales
+      FROM shop_sales_daily
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca02
+    question: "What were shop sales by shop last month?"
+    sql: |
+      SELECT shop_code, SUM(net_sales) AS net_sales
+      FROM shop_sales_daily
+      WHERE sales_date >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month' AND sales_date < date_trunc('month', CURRENT_DATE)
+      GROUP BY shop_code
+      ORDER BY net_sales DESC
+  - id: ca03
+    question: "How did sales of the last 30 days compare with the same days a year earlier?"
+    sql: |
+      SELECT CASE WHEN sales_date >= CURRENT_DATE - 30 THEN 'last 30 days' ELSE 'a year earlier' END AS period, SUM(net_sales) AS net_sales
+      FROM shop_sales_daily
+      WHERE sales_date BETWEEN CURRENT_DATE - 30 AND CURRENT_DATE - 1 OR sales_date BETWEEN CURRENT_DATE - 394 AND CURRENT_DATE - 365
+      GROUP BY 1
+  - id: ca04
+    question: "How has the average shop ticket changed by year?"
+    sql: |
+      SELECT EXTRACT(YEAR FROM sales_date) AS year, SUM(net_sales) / SUM(tickets) AS average_ticket
+      FROM shop_sales_daily
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca05
+    question: "Which day of the week sells the most in the shops?"
+    sql: |
+      SELECT c.day_name, SUM(s.net_sales) / COUNT(DISTINCT s.sales_date) AS net_sales_per_day
+      FROM shop_sales_daily s
+      JOIN shared.calendar c ON c.full_date = s.sales_date
+      GROUP BY c.day_name
+      ORDER BY net_sales_per_day DESC
+  - id: ca06
+    question: "What share of shop tickets comes from loyalty members, by quarter?"
+    sql: |
+      SELECT date_trunc('quarter', sales_date) AS quarter, SUM(member_tickets) * 1.0 / SUM(tickets) AS member_share
+      FROM shop_sales_daily
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca07
+    question: "What share of tickets is ordered ahead, in the shop and by delivery over the last 90 days?"
+    sql: |
+      SELECT channel, COUNT(*) * 1.0 / SUM(COUNT(*)) OVER () AS share
+      FROM sales.tickets
+      WHERE status = 'completed' AND location_id <> 99 AND business_date >= CURRENT_DATE - 90
+      GROUP BY channel
+      ORDER BY share DESC
+  - id: ca08
+    question: "Which shop had the longest waits in the last 90 days?"
+    sql: |
+      SELECT s.shop_name, AVG(t.wait_seconds) / 60.0 AS wait_minutes
+      FROM sales.tickets t
+      JOIN operations.shops s ON s.shop_id = t.location_id
+      WHERE t.status = 'completed' AND t.channel = 'in_store' AND t.business_date >= CURRENT_DATE - 90
+      GROUP BY s.shop_name
+      ORDER BY wait_minutes DESC
+
+  # Products
+  - id: ca09
+    question: "What are the ten best selling menu items in the shops this year by net sales?"
+    sql: |
+      SELECT m.name, SUM(i.quantity * i.unit_price_cents + i.modifier_cents - i.discount_cents) / 100.0 AS net_sales
+      FROM sales.ticket_items i
+      JOIN sales.tickets t ON t.ticket_id = i.ticket_id
+      JOIN product.menu_items m ON m.menu_item_id = i.menu_item_id
+      WHERE t.status = 'completed' AND t.location_id <> 99 AND t.business_date >= date_trunc('year', CURRENT_DATE)
+      GROUP BY m.name
+      ORDER BY net_sales DESC
+      LIMIT 10
+  - id: ca10
+    question: "What is the mix of shop sales by menu group in the last 12 months?"
+    sql: |
+      SELECT m.menu_group, SUM(i.quantity * i.unit_price_cents + i.modifier_cents - i.discount_cents) / 100.0 AS net_sales
+      FROM sales.ticket_items i
+      JOIN sales.tickets t ON t.ticket_id = i.ticket_id
+      JOIN product.menu_items m ON m.menu_item_id = i.menu_item_id
+      WHERE t.status = 'completed' AND t.location_id <> 99 AND t.business_date >= CURRENT_DATE - INTERVAL '12 months'
+      GROUP BY m.menu_group
+      ORDER BY net_sales DESC
+  - id: ca11
+    question: "Which active products have the highest standard cost?"
+    sql: |
+      SELECT product_name, size, unit_cost
+      FROM product.product_master
+      WHERE discontinued IS NULL AND unit_cost IS NOT NULL
+      ORDER BY unit_cost DESC
+      LIMIT 10
+  - id: ca12
+    question: "How many active products do we have by type?"
+    sql: |
+      SELECT product_type, COUNT(*) AS products
+      FROM product.product_master
+      WHERE discontinued IS NULL
+      GROUP BY product_type
+      ORDER BY products DESC
+
+  # Online shop
+  - id: ca13
+    question: "How much did we sell online in each year?"
+    sql: |
+      SELECT EXTRACT(YEAR FROM created_at) AS year, SUM(subtotal_price) AS net_sales
+      FROM sales.web_orders
+      WHERE cancelled_at IS NULL
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca14
+    question: "What share of online orders in the last 12 months came from subscriptions?"
+    sql: |
+      SELECT AVG(CASE WHEN source_name = 'subscription' THEN 1.0 ELSE 0.0 END) AS subscription_share
+      FROM sales.web_orders
+      WHERE cancelled_at IS NULL AND created_at >= CURRENT_DATE - INTERVAL '12 months'
+  - id: ca15
+    question: "How many subscriptions are active today?"
+    sql: |
+      SELECT COUNT(*) AS active_subscriptions
+      FROM sales.subscriptions
+      WHERE status = 'active'
+  - id: ca16
+    question: "Why do people cancel their coffee subscription?"
+    sql: |
+      SELECT cancel_reason, COUNT(*) AS subscriptions
+      FROM sales.subscriptions
+      WHERE status = 'cancelled'
+      GROUP BY cancel_reason
+      ORDER BY subscriptions DESC
+  - id: ca17
+    question: "Which coffee sold the most bags online this year?"
+    sql: |
+      SELECT i.title, SUM(i.quantity) AS bags
+      FROM sales.web_order_items i
+      JOIN sales.web_orders o ON o.order_id = i.order_id
+      WHERE o.cancelled_at IS NULL AND i.sku LIKE 'COF-%' AND o.created_at >= date_trunc('year', CURRENT_DATE)
+      GROUP BY i.title
+      ORDER BY bags DESC
+  - id: ca18
+    question: "What are the reasons for online refunds, and how much did they cost in the last 12 months?"
+    sql: |
+      SELECT reason, COUNT(*) AS refunds, SUM(amount) AS amount
+      FROM sales.web_refunds
+      WHERE created_at >= CURRENT_DATE - INTERVAL '12 months'
+      GROUP BY reason
+      ORDER BY amount DESC
+
+  # Customers
+  - id: ca19
+    question: "How many loyalty members are in each tier?"
+    sql: |
+      SELECT tier, COUNT(*) AS members
+      FROM customer.loyalty_members
+      GROUP BY tier
+      ORDER BY members DESC
+  - id: ca20
+    question: "How many new loyalty members joined in each of the last 6 months?"
+    sql: |
+      SELECT date_trunc('month', joined_at) AS month, COUNT(*) AS members
+      FROM customer.loyalty_members
+      WHERE joined_at >= date_trunc('month', CURRENT_DATE) - INTERVAL '6 months'
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca21
+    question: "Which shop gets the lowest visit ratings in the last 90 days?"
+    sql: |
+      SELECT s.shop_name, AVG(f.stars) AS stars, COUNT(*) AS ratings
+      FROM customer.visit_feedback f
+      JOIN operations.shops s ON s.shop_id = f.shop_id
+      WHERE f.submitted_at >= CURRENT_DATE - 90
+      GROUP BY s.shop_name
+      ORDER BY stars
+  - id: ca22
+    question: "What do customers write to support about, this year?"
+    sql: |
+      SELECT category, COUNT(*) AS tickets
+      FROM customer.support_tickets
+      WHERE created_at >= date_trunc('year', CURRENT_DATE)
+      GROUP BY category
+      ORDER BY tickets DESC
+  - id: ca23
+    question: "What was our net promoter score in the last 6 months?"
+    sql: |
+      SELECT 100.0 * (AVG(CASE WHEN score >= 9 THEN 1.0 ELSE 0 END) - AVG(CASE WHEN score <= 6 THEN 1.0 ELSE 0 END)) AS nps
+      FROM customer.nps_responses
+      WHERE score IS NOT NULL AND sent_on >= CURRENT_DATE - INTERVAL '6 months'
+  - id: ca24
+    question: "Which coffee has the best reviews?"
+    sql: |
+      SELECT p.product_name, AVG(r.rating) AS rating, COUNT(*) AS reviews
+      FROM customer.product_reviews r
+      JOIN product.product_master p ON p.sku = r.sku
+      WHERE r.sku LIKE 'COF-%'
+      GROUP BY p.product_name
+      ORDER BY rating DESC
+
+  # Marketing
+  - id: ca25
+    question: "How much did we spend on ads by platform this year?"
+    sql: |
+      SELECT platform, SUM(spend) AS spend
+      FROM marketing.ad_spend
+      WHERE report_date >= date_trunc('year', CURRENT_DATE)
+      GROUP BY platform
+      ORDER BY spend DESC
+  - id: ca26
+    question: "In which month was ad spend the highest for each platform?"
+    sql: |
+      SELECT platform, month, spend
+      FROM (SELECT platform, date_trunc('month', report_date) AS month, SUM(spend) AS spend, ROW_NUMBER() OVER (PARTITION BY platform ORDER BY SUM(spend) DESC) AS place FROM marketing.ad_spend GROUP BY platform, date_trunc('month', report_date)) x
+      WHERE place = 1
+      ORDER BY spend DESC
+  - id: ca27
+    question: "What is the open rate of our marketing emails by quarter?"
+    sql: |
+      SELECT date_trunc('quarter', sent_at) AS quarter, SUM(opens) * 1.0 / SUM(delivered) AS open_rate
+      FROM marketing.email_sends
+      GROUP BY 1
+      ORDER BY 1
+
+  # Coffee and supply chain
+  - id: ca28
+    question: "What did we pay per kilogram of green coffee in each crop year?"
+    sql: |
+      SELECT LEFT(crop_year, 4) AS harvest_year, SUM(quantity * price_usd) / SUM(CASE WHEN unit = 'lb' THEN quantity / 2.20462 ELSE quantity END) AS usd_per_kg
+      FROM coffee.contracts
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca29
+    question: "Which farms sold us the most coffee?"
+    sql: |
+      SELECT f.farm_name, f.area, SUM(g.net_kg) AS net_kg
+      FROM coffee.green_lots g
+      JOIN coffee.farms f ON f.farm_id = g.farm_id
+      GROUP BY f.farm_name, f.area
+      ORDER BY net_kg DESC
+  - id: ca30
+    question: "How many days late do coffee shipments arrive on average, by roastery and year?"
+    sql: |
+      SELECT destination_dc, EXTRACT(YEAR FROM arrived_on) AS year, AVG(arrived_on - eta) AS days_late
+      FROM coffee.shipments
+      WHERE arrived_on IS NOT NULL
+      GROUP BY 1, 2
+      ORDER BY 1, 2
+  - id: ca31
+    question: "What is the average cupping score by coffee and roastery in the last 6 months?"
+    sql: |
+      SELECT b.profile, b.dc_code, AVG(c.score) AS score
+      FROM coffee.cuppings c
+      JOIN coffee.roast_batches b ON b.batch_id = c.batch_id
+      WHERE c.cupped_on >= CURRENT_DATE - INTERVAL '6 months'
+      GROUP BY 1, 2
+      ORDER BY 1, 2
+  - id: ca32
+    question: "Which carrier delivers late most often in the last 90 days?"
+    sql: |
+      SELECT carrier, AVG(CASE WHEN CAST(delivered_at AS date) > promised_on THEN 1.0 ELSE 0.0 END) AS late_rate, COUNT(*) AS parcels
+      FROM supply.parcels
+      WHERE delivered_at IS NOT NULL AND shipped_at >= CURRENT_DATE - 90
+      GROUP BY carrier
+      ORDER BY late_rate DESC
+  - id: ca33
+    question: "Which suppliers deliver late, and how often?"
+    sql: |
+      SELECT s.supplier_name, AVG(CASE WHEN o.received_on > o.promised_on THEN 1.0 ELSE 0.0 END) AS late_rate, COUNT(*) AS orders
+      FROM supply.purchase_orders o
+      JOIN supply.suppliers s ON s.supplier_id = o.supplier_id
+      WHERE o.received_on IS NOT NULL
+      GROUP BY s.supplier_name
+      ORDER BY late_rate DESC
+  - id: ca34
+    question: "What do the shops throw away most often, and why?"
+    sql: |
+      SELECT i.description, w.reason, COUNT(*) AS entries
+      FROM supply.waste_log w
+      JOIN supply.items i ON i.item_code = w.item_code
+      GROUP BY i.description, w.reason
+      ORDER BY entries DESC
+      LIMIT 15
+
+  # People and operations
+  - id: ca35
+    question: "How many people work in each shop today?"
+    sql: |
+      SELECT location, COUNT(*) AS people
+      FROM people.employees
+      WHERE termination_date IS NULL AND hire_date <= CURRENT_DATE
+      GROUP BY location
+      ORDER BY people DESC
+  - id: ca36
+    question: "How many people left in each quarter, and why?"
+    sql: |
+      SELECT date_trunc('quarter', termination_date) AS quarter, termination_reason, COUNT(*) AS people
+      FROM people.employees
+      WHERE termination_date >= DATE '2023-01-01'
+      GROUP BY 1, 2
+      ORDER BY 1, 2
+  - id: ca37
+    question: "How much did we pay in wages by location in the last 12 months?"
+    sql: |
+      SELECT location, SUM(gross_wages) AS gross_wages
+      FROM people.payroll
+      WHERE period_end >= CURRENT_DATE - INTERVAL '12 months'
+      GROUP BY location
+      ORDER BY gross_wages DESC
+  - id: ca38
+    question: "How many shifts were missed without notice in each month of this year?"
+    sql: |
+      SELECT date_trunc('month', shift_date) AS month, COUNT(*) AS no_shows
+      FROM operations.shifts
+      WHERE status = 'no_show' AND shift_date >= date_trunc('year', CURRENT_DATE)
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca39
+    question: "Which repairs cost the most?"
+    sql: |
+      SELECT ticket_no, shop, problem, cost, downtime_hours
+      FROM operations.maintenance_tickets
+      WHERE cost IS NOT NULL
+      ORDER BY cost DESC
+      LIMIT 10
+
+  # Finance
+  - id: ca40
+    question: "What was the operating profit in each year?"
+    sql: |
+      SELECT EXTRACT(YEAR FROM month) AS year, SUM(CASE WHEN kind = 'income' THEN amount ELSE -amount END) AS operating_profit
+      FROM profit_and_loss_monthly
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca41
+    question: "What share of income goes to each cost line, by year?"
+    sql: |
+      SELECT year, line_name, cost / SUM(income) OVER (PARTITION BY year) AS share_of_income
+      FROM (SELECT EXTRACT(YEAR FROM month) AS year, line_name, SUM(CASE WHEN kind = 'cost' THEN amount ELSE 0 END) AS cost, SUM(CASE WHEN kind = 'income' THEN amount ELSE 0 END) AS income FROM profit_and_loss_monthly GROUP BY 1, 2) x
+      ORDER BY year, share_of_income DESC
+  - id: ca42
+    question: "How much did we pay in coffee import tariffs by year?"
+    sql: |
+      SELECT EXTRACT(YEAR FROM arrived_on) AS year, SUM(tariff_usd) AS tariffs
+      FROM coffee.shipments
+      WHERE arrived_on IS NOT NULL
+      GROUP BY 1
+      ORDER BY 1
+  - id: ca43
+    question: "Which vendor invoices are overdue and not paid?"
+    sql: |
+      SELECT vendor_name, invoice_no, due_date, amount_usd
+      FROM finance.vendor_invoices
+      WHERE paid_date IS NULL AND due_date < CURRENT_DATE
+      ORDER BY due_date

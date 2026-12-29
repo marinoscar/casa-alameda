@@ -4,7 +4,52 @@
 
 Casa Alameda is an invented US chain of Costa Rican coffee shops, built as a realistic PostgreSQL data set. It covers a whole company, from the farm that grows the coffee to the ledger that records the sale. Use it for demos, analytics, data modelling and testing questions that cross business areas.
 
-> **Status: in progress.** This repository holds the brand and the design of the company so far. The data and the tools below are not here yet.
+- **Four years of history** that grows every day: January 2023 to now.
+- **63 tables in nine business domains**, with 9.9 million shop tickets in the full edition.
+- **Figures that add up**, from the ticket to the ledger.
+- **The flaws of a real company**: two register systems, an ERP that came late, codes that do not match.
+- **Things that go wrong**, with a cause in one domain and effects in others, for "why" questions.
+
+## Start
+
+You need Node 22 or later and the PostgreSQL client (`psql`). There are no packages to install.
+
+```bash
+createdb casa_alameda
+node casa-alameda.mjs load    --database casa_alameda   # small edition, less than a minute
+node casa-alameda.mjs refresh --database casa_alameda   # run it every day
+node casa-alameda.mjs check   --database casa_alameda   # is it current, and does it add up?
+```
+
+`psql` settings such as `PGHOST`, `PGUSER` and `PGPASSWORD` work as usual. `node casa-alameda.mjs help` lists all commands.
+
+| Edition | Shops | Shop tickets | Size | Load |
+|---|---|---|---|---|
+| `small` (default) | 6 | 3.2 million | 1.2 GB | about 40 seconds |
+| `full` | 21, of which 20 are open | 9.9 million | 3.7 GB | about 2 minutes |
+
+Times are from a machine with 4 cores. Add `--edition full` to `load`; `refresh` keeps the edition.
+
+### With Docker
+
+```bash
+cp .env.example .env      # set the two passwords
+docker compose up -d
+```
+
+This starts PostgreSQL on port 5440, loads the data and refreshes them every night. The login `casa_reader` can only read, and does not see the answer key.
+
+### Without Docker
+
+Run the refresh every night with cron:
+
+```
+15 2 * * * cd /path/to/casa-alameda && PGDATABASE=casa_alameda node casa-alameda.mjs refresh
+```
+
+## How it stays current
+
+Dates are never moved. Every day is simulated on its real date, with its weekday, weather and holidays, so a refresh only adds what happened since, and changes what was still open, such as a parcel on its way. **Refreshed data are the same as data loaded today**, row by row; a test checks it.
 
 ## The company
 
@@ -26,7 +71,7 @@ A domain is a business area with one owner and its own decisions.
 
 ![The nine data domains around the painted wheel: customer, marketing, sales, product, coffee, supply, operations, people and finance.](brand/domains.svg)
 
-| Domain | What it will hold |
+| Domain | What it holds |
 |---|---|
 | `customer` | Customers, loyalty tiers and points, ratings, support tickets, surveys |
 | `marketing` | Channels, campaigns, daily spend, promotions, site traffic |
@@ -40,24 +85,27 @@ A domain is a business area with one owner and its own decisions.
 
 A small `shared` schema holds the calendar and the regions.
 
-## What the data set is designed to do
+## Not a perfect database
 
-- **Stay current.** Data runs up to the moment of the last refresh. Each day is simulated on its real date, so weekdays, holidays and seasons are right, and a refresh leaves closed days as they were.
-- **Add up.** The ledger matches sales, stock and payroll.
-- **Connect.** A one-star review leads to the order, the roast batch, the coffee lot and the farm.
-- **Raise real questions.** Things go wrong every year, with a cause in one domain and effects in others. The answers are kept apart from the business data.
-- **Look like real systems.** Each table names the system it would come from, such as the CRM, the ERP or the point of sale.
+A real company does not have one. The tables look like copies from the tools that Casa Alameda used as it grew: [how the systems got this way](docs/HISTORY.md). Codes differ between systems, few foreign keys are declared, some records are there twice, and units change. Every flaw is on purpose and listed in the answer key, with the right way around it.
 
-The target is three years of history and about 1.5 million shop tickets.
+## Documentation
 
-## Roadmap
+- [Data dictionary](docs/DATA-DICTIONARY.md): every table and column
+- [History of the systems](docs/HISTORY.md): why the tables look like this
+- [Baseline](docs/BASELINE.md): what the figures are based on, and what is assumed
+- [Casa Alameda in Knecta](knecta/README.md): business context, semantic model and 43 questions with SQL
+- [Answer key](docs/ANSWER-KEY.md): **spoilers.** What went wrong, and every flaw in the data
 
-- [x] Company, domains and brand
-- [ ] Tables of the nine domains
-- [ ] Simulator that writes the data day by day
-- [ ] Commands to load, refresh and check the data
-- [ ] Daily refresh with Docker
-- [ ] Automated tests
+## Development
+
+```bash
+npm test                          # quick tests
+CASA_TEST_DATABASE=1 npm test     # also loads databases of its own and compares them; about two minutes
+node docs/build.mjs               # after a change to the tables, incidents or flaws
+```
+
+The data come from a seed: the same seed and moment always give the same rows. A change to the simulator changes the past, so raise `KIT_VERSION` in `lib/simulate.mjs`. `refresh` then asks for a new load.
 
 ## Brand
 
