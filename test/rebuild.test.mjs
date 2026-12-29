@@ -1,14 +1,14 @@
 // Rebuild, remove and update. Most need a PostgreSQL: CASA_TEST_DATABASE=1 npm test
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const home = mkdtempSync(join(tmpdir(), 'casa-rebuild-'));
+const home = realpathSync(mkdtempSync(join(tmpdir(), 'casa-rebuild-'))); // macOS has two names for it
 Object.assign(process.env, { CASA_HOME: join(home, 'casa'), CASA_BACKUPS: join(home, 'backups') });
 const casa = await import('../lib/api.mjs');
 const { ask, envOf, send } = await import('../lib/psql.mjs');
