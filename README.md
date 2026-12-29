@@ -117,6 +117,17 @@ A real company does not have one. The tables look like copies from the tools tha
 - [Casa Alameda in Knecta](knecta/README.md): business context, semantic model and 43 questions with SQL
 - [Answer key](docs/ANSWER-KEY.md): **spoilers.** What went wrong, and every flaw in the data
 
+## Install the command
+
+On Linux and macOS, with Node 22 or later. On Windows, use WSL.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/marinoscar/casa-alameda/main/install.sh | bash
+casa-alameda
+```
+
+It goes into `~/.casa-alameda/app`, with a command in `~/.local/bin`, and needs no `sudo`. Run the first line again to update. Variables go before `bash`: `INSTALL_REF=<branch, tag or commit>` picks a version, and `INSTALL_UNINSTALL=1` removes the tool and keeps your servers and databases.
+
 ## Use it from a program
 
 ```js

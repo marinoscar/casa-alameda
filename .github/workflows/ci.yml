@@ -25,6 +25,8 @@ jobs:
         run: brew install libpq && echo "$(brew --prefix libpq)/bin" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm test
+        env:
+          CASA_TEST_INSTALL: '1'
   database:
     strategy:
       fail-fast: false
@@ -59,6 +61,23 @@ jobs:
       - run: node --test test/${{ matrix.part }}.test.mjs
         env:
           CASA_TEST_DATABASE: '1'
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install from GitHub, as a person does
+        env:
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/marinoscar/casa-alameda/$REF/install.sh" | INSTALL_REF="$REF" bash
+          ~/.local/bin/casa-alameda --version
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
