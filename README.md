@@ -62,3 +62,7 @@ The target is three years of history and about 1.5 million shop tickets.
 ## Brand
 
 The logo is the painted wheel of the Costa Rican oxcart, which carried coffee to port. Its nine petals are the nine domains. Files, colors and rules are in [`brand/`](brand/README.md).
+
+## License
+
+[MIT](LICENSE)
