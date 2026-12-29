@@ -3,12 +3,31 @@
   "version": "1.1.0",
   "description": "A fictional Costa Rican coffee shop chain as a realistic PostgreSQL data set that stays up to date",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marinoscar/casa-alameda.git"
+  },
+  "homepage": "https://github.com/marinoscar/casa-alameda#readme",
+  "bugs": "https://github.com/marinoscar/casa-alameda/issues",
+  "keywords": [
+    "sample-data",
+    "synthetic-data",
+    "postgresql",
+    "dataset",
+    "retail",
+    "coffee",
+    "cli"
+  ],
   "type": "module",
   "exports": {
     ".": "./lib/api.mjs",
     "./package.json": "./package.json"
   },
+  "files": [
+    "casa-alameda.mjs",
+    "lib",
+    "cli"
+  ],
   "bin": {
     "casa-alameda": "./casa-alameda.mjs"
   },
