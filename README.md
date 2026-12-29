@@ -47,6 +47,26 @@ Run the refresh every night with cron:
 15 2 * * * cd /path/to/casa-alameda && PGDATABASE=casa_alameda node casa-alameda.mjs refresh
 ```
 
+## Coming next: one tool in your terminal
+
+> **Not built yet.** These are pictures of the approved mock. [Issue #1](https://github.com/marinoscar/casa-alameda/issues/1) has all screens and the plan. Until then, use the commands above.
+
+One line will install it, and `casa-alameda` will open this menu:
+
+<p align="center"><img src="docs/mocks/cli/menu.png" alt="The menu in the terminal: the painted wheel, the connected server and six entries" width="720"></p>
+
+- **Deploy** to any PostgreSQL server you can reach, into a database with the name you choose. A name that is taken is refused, and other databases are never touched.
+- **Doctor** says what is missing on your laptop or the server, and how to fix it.
+- **Refresh** to today, by hand or every day. If your laptop was off for two weeks, the next refresh adds all fourteen days.
+- **Back up and restore**, **update** and **remove**.
+- Every screen has a command that does the same, for scripts.
+
+| Deploy | Doctor |
+|---|---|
+| <img src="docs/mocks/cli/deploy-working.png" alt="A deploy at work: five steps and a progress bar"> | <img src="docs/mocks/cli/doctor.png" alt="Doctor with the checks of the laptop and the server"> |
+| **Refresh** | **Update** |
+| <img src="docs/mocks/cli/refresh.png" alt="A refresh that added twelve days"> | <img src="docs/mocks/cli/update.png" alt="An update that offers to rebuild the databases"> |
+
 ## How it stays current
 
 Dates are never moved. Every day is simulated on its real date, with its weekday, weather and holidays, so a refresh only adds what happened since, and changes what was still open, such as a parcel on its way. **Refreshed data are the same as data loaded today**, row by row; a test checks it.
@@ -98,6 +118,8 @@ A real company does not have one. The tables look like copies from the tools tha
 - [Answer key](docs/ANSWER-KEY.md): **spoilers.** What went wrong, and every flaw in the data
 
 ## Development
+
+Every change starts with an issue: see [AGENTS.md](AGENTS.md).
 
 ```bash
 npm test                          # quick tests
