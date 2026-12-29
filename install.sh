@@ -45,7 +45,7 @@ main() {
   local before='' now
   [[ -f "$app/casa-alameda.mjs" ]] && before="$(node "$app/casa-alameda.mjs" --version 2>/dev/null || true)"
   now="$(node "$new/casa-alameda.mjs" --version)" || die "the new version does not start. The version you had still works."
-  printf '%s\n' "$ref" >"$new/.installed"
+  printf '%s\n' "$ref" "$bin" >"$new/.installed"
 
   # The old version stays until the new one is in its place
   rm -rf "$app.old"

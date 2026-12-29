@@ -22,6 +22,10 @@ A database of its own
   schedule  refreshes a database every day            --database <name>  --daily HH:MM (time here) | --off | --docker
   backup    writes a database to a file                --database <name>  --out <file>
   restore <file>                                      --database <new name>
+  rebuild   a new history under the same name; the old database is kept as <name>_old
+                                                      --database <name> | --all  --disconnect  --yes
+  remove    deletes a database and its login          --database <name>  --confirm <name>
+  update    the newest version of this tool           --rebuild also rebuilds the databases that need it
   doctor    is everything there that the tool needs?
 Data
   load      creates the data in an empty database     --edition small|full  --reader <role>  --seed <text>  --as-of YYYY-MM-DD
@@ -114,7 +118,8 @@ async function onServer(opts) {
 
 if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && !process.env.CASA_NO_UI) {
   const { openUi } = await import('./cli/ui/app.mjs');
-  await openUi(version);
+  const again = await openUi(version);
+  if (again) (await import('node:child_process')).spawnSync(process.execPath, [process.argv[1]], { stdio: 'inherit' });
   process.exit(0);
 }
 let opts;

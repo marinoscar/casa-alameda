@@ -165,6 +165,16 @@ casa-alameda restore <file> --database casa_alameda_restored      # always a new
 
 You can always rebuild the same data, so a backup is for what you changed yourself. The small edition gives a file of about 110 MB in 20 seconds. A file that was not written to its end never gets the name of a backup, and `pg_dump` must be at least as new as the server.
 
+### Update, rebuild and remove
+
+```bash
+casa-alameda update                                # the newest version of the tool
+casa-alameda rebuild --all                         # only when a new version changed the history
+casa-alameda remove --database casa_alameda_old    # asks for the name first
+```
+
+Most updates change only the tool. When one changes the history of the company, your databases work as before but need a rebuild before the next refresh; the tool says so. A rebuild makes a new database beside the old one, checks it and swaps the names, with the same login and password. The old one is kept as `<name>_old`, with everything you changed yourself. If someone is connected, nothing is swapped, unless you add `--disconnect`.
+
 ## Use it from a program
 
 ```js

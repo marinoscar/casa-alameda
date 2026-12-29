@@ -2,12 +2,14 @@
 import { asOfMoment, isoTime, read, refresh } from '../lib/api.mjs';
 import { ageOf, daysOrHours, doctor, isBehind } from '../lib/doctor.mjs';
 import { backup, restore } from '../lib/backup.mjs';
+import { rebuild, removal, remove } from '../lib/rebuild.mjs';
 import { CasaError } from '../lib/psql.mjs';
 import { deploy, makePassword, nameProblem, ours, readerOf } from '../lib/server.mjs';
 import { backupFolder, readConfig, removeServer, savePassword, saveServer, useServer } from './config.mjs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { clearSchedule, dockerSteps, noteRun, scheduleOf, schedules, setSchedule } from './schedule.mjs';
+import { installNewest, installed, newest, runInstalled, thisVersion } from './update.mjs';
 import { Session, askHidden, withConnection } from './session.mjs';
 
 export const session = new Session();
@@ -41,7 +43,7 @@ export const sizeOf = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB
 export function tellOf(server, { name, info }) {
   const s = server.variables ? undefined : scheduleOf(server.name, name);
   const plan = !s ? 'by hand' : s.last && !s.last.ok ? `the refresh of ${s.at} failed` : `daily at ${s.at}`;
-  return `${info.edition} · ${sizeOf(info.bytes)} · ${info.current ? `${daysOrHours(ageOf(info))} old` : 'needs a rebuild'} · ${plan}`;
+  return `${info.edition} · ${sizeOf(info.bytes)} · ${info.current ? `${daysOrHours(ageOf(info))} old` : info.newer ? 'needs a newer version of this tool' : 'needs a rebuild'} · ${plan}`;
 }
 export const needsCare = ({ info }) => !info.current || isBehind(info);
 /** Scheduled refreshes whose last run failed. */
@@ -123,6 +125,46 @@ const RUN = {
     const made = await withConnection(session, session.server(o.server), '', (c) => restore(c, { path: resolve(o.file), database: o.database, password, signal, onStep: tellSteps({ ...STEPS, restore: 'Loading the file' }) }));
     console.log(`Done. ${o.database} holds the data up to ${isoTime(made.asOf)}.`);
     tellLogin(made, shown);
+  },
+  async rebuild(o) {
+    if (!o.database === !o.all) throw new CasaError('Add --database <name> or --all.', 'USAGE');
+    const server = session.server(o.server);
+    const signal = stopOnSignal();
+    const names = o.all ? (await withConnection(session, server, '', (c) => ours(c, { signal }))).filter((d) => !d.info.current && !d.info.newer).map((d) => d.name) : [o.database];
+    if (!names.length) { console.log('Every database is of this version. Nothing to do.'); return 0; }
+    await agree(`Rebuild ${names.join(', ')}? What you changed yourself stays only in the old database, which is kept as <name>_old.`, o.yes);
+    let failed = 0;
+    for (const database of names) {
+      try {
+        const made = await withConnection(session, server, '', (c) => rebuild(c, { database, disconnect: o.disconnect, signal, onStep: tellSteps({ ...STEPS, swap: 'Swapping the names' }) }));
+        console.log(`Done. ${database} is new. The old one is ${made.kept}; remove it when you are happy: casa-alameda remove --database ${made.kept}`);
+      } catch (error) { if (error.code === 'ABORTED' || names.length === 1) throw error; failed += 1; console.error(`${database}: ${error.message}`); }
+    }
+    return failed ? 1 : 0;
+  },
+  async remove(o) {
+    const server = session.server(o.server);
+    const signal = stopOnSignal();
+    await withConnection(session, server, '', async (c) => {
+      const { info, reader } = await removal(c, o.database, { signal });
+      let { confirm } = o;
+      if (confirm === undefined && process.stdin.isTTY) {
+        const lines = createInterface({ input: process.stdin, output: process.stderr });
+        try { confirm = (await lines.question(`This deletes ${o.database} (${info.edition} edition, ${sizeOf(info.bytes)})${reader ? ' and its login' : ''} for good.\nType its name to go on: `)).trim(); } finally { lines.close(); }
+      }
+      const gone = await remove(c, { database: o.database, confirm, signal });
+      if (!server.variables) await clearSchedule(server.name, o.database);
+      console.log(`Removed ${o.database}${gone.loginRemoved ? ` and the login ${gone.reader}` : gone.reader ? `. The login ${gone.reader} stays, because another database uses it` : ''}.`);
+    });
+  },
+  async update(o) {
+    const next = await newest();
+    if (!installed()) { console.log(`You have ${thisVersion}; the newest is ${next.version}. This copy did not come from the installer, so update it the way you got it, such as git pull.`); return 0; }
+    if (next.newer) { await installNewest(); console.log(`Updated: ${thisVersion} -> ${next.version}`); } else console.log(`${thisVersion} is the newest version.`);
+    const rest = [...(o.server ? ['--server', o.server] : []), ...(o.disconnect ? ['--disconnect'] : []), ...(o.yes ? ['--yes'] : [])];
+    if (o.rebuild) return runInstalled(['rebuild', '--all', ...rest]);
+    if (next.otherHistory) console.log('This version changes the history of the company. Your databases work as before, and need a rebuild before the next refresh: casa-alameda rebuild --all');
+    return 0;
   },
   async doctor(o) {
     let group = '';
