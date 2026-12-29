@@ -31,6 +31,12 @@ export function saveServer(server) {
   writePrivate(configPath(), `${JSON.stringify(config, null, 2)}\n`);
   return clean;
 }
+/** What to say about a server whose traffic anyone on the way could read; empty when that is no worry. */
+export function openTraffic({ host = '', sslmode, ssh }) {
+  if (sslmode !== 'disable' || ssh || !host) return '';
+  const near = host.startsWith('/') || !/[.:]/.test(host) || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)[\d.]+$/.test(host) || /^(::1$|f[cd][0-9a-f]{2}:|fe80:)/i.test(host) || /\.(local|localhost|internal|lan)$/i.test(host);
+  return near ? '' : 'Without encryption, others on the way can read your data.';
+}
 export function findServer(name, config = readConfig()) {
   const server = config.servers.find((s) => s.name === name);
   if (!server) throw new CasaError(`There is no server ${name}. See: casa-alameda server list`, 'NO_SERVER');

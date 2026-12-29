@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { readConfig, removeServer, savePassword, saveServer, useServer as pick } from '../../config.mjs';
+import { openTraffic, readConfig, removeServer, savePassword, saveServer, useServer as pick } from '../../config.mjs';
 import { Hint, P, Problem, Rows, Screen, useUi } from '../kit.mjs';
 import { C, h } from '../theme.mjs';
 
 const ENCRYPTION = [['prefer', 'when the server offers it'], ['require', 'required'], ['verify-full', 'required, certificate checked'], ['disable', 'none']];
+const ENCRYPT = 4; // places of these fields in the form
+const SIGN_IN = 6;
 const address = (s) => `${s.user}@${s.host}:${s.port ?? 5432}${s.ssh ? ` through ${s.ssh}` : ''}`;
 
 export function Servers({ next }) {
@@ -24,6 +26,7 @@ export function AddServer({ next }) {
   const ui = useUi();
   const [v, set] = useState({ name: '', host: '', port: '5432', user: 'postgres', password: '', sslmode: 'prefer', start: 'postgres', ssh: '' });
   const [state, setState] = useState({});
+  const [more, setMore] = useState(-1); // the field that the options open at
   const field = (key, label, more) => ({ label, value: v[key], set: (x) => set((old) => ({ ...old, [key]: x })), ...more });
   const save = async (keep) => {
     const { password, ...typed } = v;
@@ -37,11 +40,15 @@ export function AddServer({ next }) {
       if (keep && password) savePassword(server, password);
       saveServer(server);
       if (next) ui.swap(...next); else ui.home();
-    } catch (error) { setState({ error }); }
+    } catch (error) { setState({ error }); if (error.code === 'NO_DATABASE') setMore(SIGN_IN); }
   };
-  const fields = [field('host', 'Address', { hint: 'or localhost' }), field('port', 'Port'), field('user', 'User', { hint: 'who may create databases' }), field('password', 'Password', { secret: true }), field('sslmode', 'Encryption', { choices: ENCRYPTION }), field('start', 'First database', { hint: 'only to sign in' }), field('ssh', 'SSH tunnel', { hint: 'user@host, or empty' }), field('name', 'Name here', { hint: 'empty: the address' })];
-  const items = state.busy ? [] : [{ name: 'Test and save', text: 'keeps the password in ~/.pgpass', run: () => save(true) }, { name: 'Test, do not keep the password', text: 'asks each time', run: () => save(false) }];
-  return h(Screen, { title: 'Add a server', command: 'server add <name> --host <address> --user <user>', fields, items }, state.busy ? h(P, { color: C.sun }, 'Connecting…') : null, state.error ? h(Problem, { error: state.error }) : null);
+  const fields = [field('host', 'Address', { hint: 'such as db.example.com' }), field('port', 'Port'), field('user', 'User', { hint: 'may create databases' }), field('password', 'Password', { secret: true })];
+  if (more >= 0) fields.push(field('sslmode', 'Encryption', { choices: ENCRYPTION }), field('ssh', 'SSH tunnel', { hint: 'rarely needed: user@host' }), field('start', 'Sign-in database', { hint: 'one that exists already' }), field('name', 'Short name', { hint: 'empty: the address' }));
+  const items = state.busy ? [] : [{ name: 'Test and save', text: 'keeps the password in ~/.pgpass', run: () => save(true) }, { name: 'Test, do not keep the password', text: 'asks each time', run: () => save(false) }, ...(more >= 0 ? [] : [{ name: 'More options…', text: 'encryption, SSH, sign-in database, short name', run: () => setMore(ENCRYPT) }])];
+  const open = openTraffic(v);
+  return h(Screen, { first: Math.max(0, more), title: 'Add a server', command: 'server add <name> --host <address> --user <user>', fields, items },
+    h(Hint, null, `This is only the connection. You name the new database ${next?.[0] === 'deployName' ? 'in the next step' : 'when you deploy it'}.`),
+    open ? h(P, { color: C.sun }, `! ${open}`) : null, state.busy ? h(P, { color: C.sun }, 'Connecting…') : null, state.error ? h(Problem, { error: state.error }) : null);
 }
 export function Password({ server, next }) {
   const ui = useUi();

@@ -21,6 +21,7 @@ const entry = fileURLToPath(new URL('../../casa-alameda.mjs', import.meta.url));
 const MENU = /connected[^]*My databases/;
 const SCREENS = {
   menu: [[], MENU],
+  'add-server': [['Servers', 'Add a server', 'db.example.com'], /❯ Address +db/],
   'deploy-name': [['1', '_test'], /This name is free/],
   'deploy-name-taken': [['1'], /already holds/],
   'deploy-review': [['1', '_test', 'Enter', 'Enter', '1'], /Review/],

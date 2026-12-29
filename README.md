@@ -78,12 +78,17 @@ casa-alameda deploy --database casa_alameda --edition small
 casa-alameda doctor
 ```
 
-Or choose **Deploy a new database** in the menu. You pick the name. The tool creates the database and a login that can only read, `<name>_reader`, loads the data and runs the checks. It needs PostgreSQL 13 or later and a user that may create databases and logins.
+Or choose **Deploy a new database** in the menu. The first time it asks for your server, and then for the name of the new database:
+
+<p align="center"><img src="docs/cli/add-server.png" alt="Add a server: address, port, user and password, and an entry for more options" width="720"></p>
+
+You pick the name. The tool creates the database and a login that can only read, `<name>_reader`, loads the data and runs the checks. It needs PostgreSQL 13 or later and a user that may create databases and logins.
 
 - **It never changes a database that is not Casa Alameda.** A name that is taken is refused.
 - **All or nothing:** when something fails or you press ctrl-c, what the run made is removed again.
 - The password of the login is shown once. In a script, set it in `CASA_READER_PASSWORD` and add `--yes`.
-- A server that only takes local connections: add `--ssh user@host`. The tool then uses `ssh` with your own keys.
+- A server that only takes local connections: add `--ssh user@host`, or choose **More options…** on the form. Most servers do not need it. The tool then uses `ssh` with your own keys.
+- The **sign-in database** (`--start-database`) is one that exists already. Leave it at `postgres` unless your server has none.
 - `doctor` looks at your computer, the server and every Casa Alameda database on it, and names the fix for each problem.
 
 ### Keep it current

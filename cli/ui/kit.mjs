@@ -50,6 +50,7 @@ function Field({ field, on, cursor }) {
 /**
  * A screen: a title, its content, fields to fill in, and a list to choose from.
  * fields: [{ label, value, set, secret, choices: [[value, text]], hint }]
+ * `first` is the place of the cursor, and moves it when it changes.
  * items: [{ name, text, run }]; `command` is what does the same without questions.
  */
 export function Screen({ title, command, fields = [], items = [], children, keys = {}, onBack, onStop, first = 0 }) {
@@ -57,7 +58,9 @@ export function Screen({ title, command, fields = [], items = [], children, keys
   const { exit } = useApp();
   const { columns, narrow } = useSize();
   const [at, setAt] = useState(first);
-  const [cursor, setCursor] = useState(fields[0]?.value.length ?? 0);
+  const [cursor, setCursor] = useState([...fields[first]?.value ?? ''].length);
+  const [was, setWas] = useState(first);
+  if (was !== first) { setWas(first); setAt(first); setCursor([...fields[first]?.value ?? ''].length); } // the screen asks to go there
   const count = fields.length + items.length;
   const here = Math.min(at, Math.max(0, count - 1));
   const field = fields[here];
