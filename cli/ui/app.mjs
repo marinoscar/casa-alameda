@@ -3,6 +3,7 @@ import { render } from 'ink';
 import { useMemo, useRef, useState } from 'react';
 import { session } from '../commands.mjs';
 import { Ui, running, useTerminal } from './kit.mjs';
+import { Backup, BackupRun, RestoreFile, RestoreName, RestoreRun, Restores } from './screens/backup.mjs';
 import { Database, Databases, Docker, Refresh, Schedule, Scheduled } from './screens/databases.mjs';
 import { DeployEdition, DeployName, DeployReview, DeployRun } from './screens/deploy.mjs';
 import { Doctor } from './screens/doctor.mjs';
@@ -10,7 +11,7 @@ import { Home } from './screens/home.mjs';
 import { AddServer, ForgetServer, Password, Servers } from './screens/servers.mjs';
 import { h } from './theme.mjs';
 
-const SCREENS = { home: Home, servers: Servers, addServer: AddServer, forgetServer: ForgetServer, password: Password, doctor: Doctor, databases: Databases, database: Database, refresh: Refresh, schedule: Schedule, scheduled: Scheduled, docker: Docker, deployName: DeployName, deployEdition: DeployEdition, deployReview: DeployReview, deployRun: DeployRun };
+const SCREENS = { home: Home, servers: Servers, addServer: AddServer, forgetServer: ForgetServer, password: Password, doctor: Doctor, databases: Databases, database: Database, refresh: Refresh, schedule: Schedule, scheduled: Scheduled, docker: Docker, backup: Backup, backupRun: BackupRun, restores: Restores, restoreFile: RestoreFile, restoreName: RestoreName, restoreRun: RestoreRun, deployName: DeployName, deployEdition: DeployEdition, deployReview: DeployReview, deployRun: DeployRun };
 
 export function App({ version, start = [['home']] }) {
   const [stack, setStack] = useState(start);

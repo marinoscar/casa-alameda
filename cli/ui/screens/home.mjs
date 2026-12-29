@@ -24,6 +24,7 @@ export function Home() {
     { name: 'Deploy a new database', text: none ? 'add your server first' : '', run: () => (none ? ui.go('addServer', { next: ['deployName'] }) : ui.go('deployName')) },
     ...(mine.data?.length ? [{ name: 'My databases', text: `${mine.data.length} on ${where(server)}`, run: () => ui.go('databases') }] : []),
     ...(behind.length ? [{ name: 'Refresh to today', text: behind.length > 1 ? `${behind.length} are behind` : `${behind[0].name} is ${daysOrHours(ageOf(behind[0].info))} behind`, run: () => ui.go('refresh', { server, databases: behind.map((d) => d.name) }) }] : []),
+    ...(hello.data ? [{ name: 'Back up or restore', run: () => ui.go('backup') }] : []),
     { name: none ? 'Add your server' : 'Servers', text: server.variables ? 'none saved yet' : `using ${server.name}`, run: () => ui.go(none ? 'addServer' : 'servers') },
     { name: 'Doctor', text: 'is everything there?', run: () => ui.go('doctor') },
   ];

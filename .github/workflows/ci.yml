@@ -33,11 +33,15 @@ jobs:
       fail-fast: false
       matrix:
         part: [database, api, server, cli, knecta]
+        postgres: [17]
+        include:
+          # An older server than the client programs, as many people have
+          - { part: backup, postgres: 16 }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_PASSWORD: ci-only-4711
         ports: ['5432:5432']
@@ -53,6 +57,12 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: PostgreSQL 17 client
+        if: matrix.part == 'backup'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - name: Load a database for the Knecta kit
         if: matrix.part == 'knecta'
         run: |

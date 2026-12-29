@@ -24,6 +24,7 @@ export function Database({ server, database }) {
   const items = [
     ...(info.current ? [{ name: 'Refresh to today', text: `adds ${daysOrHours(ageOf(info))}`, run: () => ui.go('refresh', { server, databases: [name] }) }] : []),
     { name: 'Keep it current…', text: 'a refresh every day', run: () => ui.go('schedule', { server, database: name }) },
+    { name: 'Back up', text: 'to a file on this computer', run: () => ui.go('backupRun', { server, database: name }) },
   ];
   return h(Screen, { title: name, command: `status${flagOf(server)} --database ${name}`, items }, h(Rows, { rows: [{ mark: needsCare(database) ? 'warn' : 'ok', name: whereIs(server), text: tellOf(server, database) }] }));
 }

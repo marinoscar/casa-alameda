@@ -156,6 +156,15 @@ A schedule uses launchd on macOS, and systemd or cron on Linux. The time is that
 
 Your computer is often off? `schedule --database <name> --docker` prints the steps for a small container that refreshes every night, on a machine that is always on.
 
+### Back up and restore
+
+```bash
+casa-alameda backup --database casa_alameda                       # into ~/casa-alameda/backups
+casa-alameda restore <file> --database casa_alameda_restored      # always a new database
+```
+
+You can always rebuild the same data, so a backup is for what you changed yourself. The small edition gives a file of about 110 MB in 20 seconds. A file that was not written to its end never gets the name of a backup, and `pg_dump` must be at least as new as the server.
+
 ## Use it from a program
 
 ```js

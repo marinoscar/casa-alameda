@@ -20,6 +20,8 @@ A database of its own
                                                       --database <name>  --edition small|full  --yes
   list      your Casa Alameda databases, and how old each is
   schedule  refreshes a database every day            --database <name>  --daily HH:MM (time here) | --off | --docker
+  backup    writes a database to a file                --database <name>  --out <file>
+  restore <file>                                      --database <new name>
   doctor    is everything there that the tool needs?
 Data
   load      creates the data in an empty database     --edition small|full  --reader <role>  --seed <text>  --as-of YYYY-MM-DD
