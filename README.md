@@ -144,6 +144,18 @@ Or choose **Deploy a new database** in the menu. You pick the name. The tool cre
 - A server that only takes local connections: add `--ssh user@host`. The tool then uses `ssh` with your own keys.
 - `doctor` looks at your computer, the server and every Casa Alameda database on it, and names the fix for each problem.
 
+### Keep it current
+
+```bash
+casa-alameda list                                          # what you have, and how old it is
+casa-alameda refresh --all                                 # or --database <name>
+casa-alameda schedule --database casa_alameda --daily 07:30
+```
+
+A schedule uses launchd on macOS, and systemd or cron on Linux. The time is that of your computer, and the password of the server must be saved. If the computer was off, the refresh happens when it is on again, except with cron. It does not matter how many days were missed: one refresh adds them all. When a scheduled refresh fails, the menu and `doctor` say so.
+
+Your computer is often off? `schedule --database <name> --docker` prints the steps for a small container that refreshes every night, on a machine that is always on.
+
 ## Use it from a program
 
 ```js

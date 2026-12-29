@@ -18,10 +18,12 @@ const USAGE = `Usage: casa-alameda [command] [options]      without a command: t
 A database of its own
   deploy    creates a database with the data and a read-only login, then checks it
                                                       --database <name>  --edition small|full  --yes
+  list      your Casa Alameda databases, and how old each is
+  schedule  refreshes a database every day            --database <name>  --daily HH:MM (time here) | --off | --docker
   doctor    is everything there that the tool needs?
 Data
   load      creates the data in an empty database     --edition small|full  --reader <role>  --seed <text>  --as-of YYYY-MM-DD
-  refresh   adds what happened since; run it daily    --as-of YYYY-MM-DD
+  refresh   adds what happened since; run it daily    --as-of YYYY-MM-DD  --all
   check     is it current, and does it add up?        --max-age-hours <30>
   status    up to when, and how much it holds
   keep      loads if empty, then refreshes every day  --at <HH:MM, UTC>  and the options of load
@@ -99,6 +101,7 @@ async function main(opts) {
 
 /** Runs on the PG variables, or on a saved server when there is one and PGHOST is not set. */
 async function onServer(opts) {
+  if (opts.all || opts.scheduled) return (await import('./cli/commands.mjs')).runCommand({ ...opts, command: opts.all ? 'refresh all' : 'refresh scheduled' });
   const direct = () => { if (opts.database) connection.database = opts.database; return main(opts); };
   if (opts.command === 'sql' || opts.command === 'keep') return direct();
   if (!opts.server && process.env.PGHOST && (process.env.PGPASSWORD || !process.stdin.isTTY)) return direct();

@@ -27,6 +27,7 @@ jobs:
       - run: npm test
         env:
           CASA_TEST_INSTALL: '1'
+          CASA_TEST_SCHEDULE: '1'
   database:
     strategy:
       fail-fast: false
