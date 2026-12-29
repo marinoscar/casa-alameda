@@ -47,77 +47,19 @@ Run the refresh every night with cron:
 15 2 * * * cd /path/to/casa-alameda && PGDATABASE=casa_alameda node casa-alameda.mjs refresh
 ```
 
-## Coming next: one tool in your terminal
+## One tool in your terminal
 
-> **Not built yet.** These are pictures of the approved mock. [Issue #1](https://github.com/marinoscar/casa-alameda/issues/1) has all screens and the plan. Until then, use the commands above.
+`casa-alameda` installs with one line, opens a menu, and has a command for every screen.
 
-One line will install it, and `casa-alameda` will open this menu:
-
-<p align="center"><img src="docs/mocks/cli/menu.png" alt="The menu in the terminal: the painted wheel, the connected server and six entries" width="720"></p>
-
-- **Deploy** to any PostgreSQL server you can reach, into a database with the name you choose. A name that is taken is refused, and other databases are never touched.
-- **Doctor** says what is missing on your laptop or the server, and how to fix it.
-- **Refresh** to today, by hand or every day. If your laptop was off for two weeks, the next refresh adds all fourteen days.
-- **Back up and restore**, **update** and **remove**.
-- Every screen has a command that does the same, for scripts.
+<p align="center"><img src="docs/cli/menu.png" alt="The menu in the terminal: the painted wheel, the connected server, one database that is behind, and six entries" width="720"></p>
 
 | Deploy | Doctor |
 |---|---|
-| <img src="docs/mocks/cli/deploy-working.png" alt="A deploy at work: five steps and a progress bar"> | <img src="docs/mocks/cli/doctor.png" alt="Doctor with the checks of the laptop and the server"> |
-| **Refresh** | **Update** |
-| <img src="docs/mocks/cli/refresh.png" alt="A refresh that added twelve days"> | <img src="docs/mocks/cli/update.png" alt="An update that offers to rebuild the databases"> |
+| <img src="docs/cli/deploy-working.png" alt="A deploy at work: six steps and a progress bar"> | <img src="docs/cli/doctor.png" alt="Doctor with the checks of the computer and the server"> |
+| **My databases** | **A name that is taken** |
+| <img src="docs/cli/databases.png" alt="Two databases with their size and age"> | <img src="docs/cli/deploy-name-taken.png" alt="A name that is taken is refused while it is typed"> |
 
-## How it stays current
-
-Dates are never moved. Every day is simulated on its real date, with its weekday, weather and holidays, so a refresh only adds what happened since, and changes what was still open, such as a parcel on its way. **Refreshed data are the same as data loaded today**, row by row; a test checks it.
-
-## The company
-
-| | |
-|---|---|
-| **Name** | Casa Alameda Coffee Company |
-| **Home** | Austin, Texas. Founded in 2015 |
-| **Shops** | 21 opened across the US, 20 open today: Austin, Miami, New York, Chicago, Los Angeles and more |
-| **Online shop** | Coffee bags, merchandise and coffee subscriptions, shipped across the US |
-| **Roasteries** | Houston and Newark |
-| **Coffee** | Bought from 13 farms in five regions of Costa Rica |
-| **Loyalty program** | Alameda Rewards, with three tiers: Sprout, Bloom and Harvest |
-
-An *alameda* is a walk lined with trees. The company, its people and its figures are invented. Only the names of places are real.
-
-## Nine data domains
-
-A domain is a business area with one owner and its own decisions.
-
-![The nine data domains around the painted wheel: customer, marketing, sales, product, coffee, supply, operations, people and finance.](brand/domains.svg)
-
-| Domain | What it holds |
-|---|---|
-| `customer` | Customers, loyalty tiers and points, ratings, support tickets, surveys |
-| `marketing` | Channels, campaigns, daily spend, promotions, site traffic |
-| `sales` | Shop tickets, online orders, subscriptions, refunds |
-| `product` | Menu, coffee bags, merchandise, prices, recipes |
-| `coffee` | Farms, lots, ocean shipments, roast batches, quality scores |
-| `supply` | Suppliers, purchase orders, stock, parcels, carriers |
-| `operations` | Shops, shifts, equipment, breakdowns |
-| `people` | Employees, jobs, pay, absences, turnover |
-| `finance` | Ledger, budgets, exchange rates |
-
-A small `shared` schema holds the calendar and the regions.
-
-## Not a perfect database
-
-A real company does not have one. The tables look like copies from the tools that Casa Alameda used as it grew: [how the systems got this way](docs/HISTORY.md). Codes differ between systems, few foreign keys are declared, some records are there twice, and units change. Every flaw is on purpose and listed in the answer key, with the right way around it.
-
-## Documentation
-
-- [Data dictionary](docs/DATA-DICTIONARY.md): every table and column
-- [History of the systems](docs/HISTORY.md): why the tables look like this
-- [Baseline](docs/BASELINE.md): what the figures are based on, and what is assumed
-- [Casa Alameda in Knecta](knecta/README.md): business context, semantic model and 43 questions with SQL
-- [Answer key](docs/ANSWER-KEY.md): **spoilers.** What went wrong, and every flaw in the data
-
-## Install the command
+### Install it
 
 On Linux and macOS, with Node 22 or later. On Windows, use WSL.
 
@@ -175,6 +117,56 @@ casa-alameda remove --database casa_alameda_old    # asks for the name first
 
 Most updates change only the tool. When one changes the history of the company, your databases work as before but need a rebuild before the next refresh; the tool says so. A rebuild makes a new database beside the old one, checks it and swaps the names, with the same login and password. The old one is kept as `<name>_old`, with everything you changed yourself. If someone is connected, nothing is swapped, unless you add `--disconnect`.
 
+## How it stays current
+
+Dates are never moved. Every day is simulated on its real date, with its weekday, weather and holidays, so a refresh only adds what happened since, and changes what was still open, such as a parcel on its way. **Refreshed data are the same as data loaded today**, row by row; a test checks it.
+
+## The company
+
+| | |
+|---|---|
+| **Name** | Casa Alameda Coffee Company |
+| **Home** | Austin, Texas. Founded in 2015 |
+| **Shops** | 21 opened across the US, 20 open today: Austin, Miami, New York, Chicago, Los Angeles and more |
+| **Online shop** | Coffee bags, merchandise and coffee subscriptions, shipped across the US |
+| **Roasteries** | Houston and Newark |
+| **Coffee** | Bought from 13 farms in five regions of Costa Rica |
+| **Loyalty program** | Alameda Rewards, with three tiers: Sprout, Bloom and Harvest |
+
+An *alameda* is a walk lined with trees. The company, its people and its figures are invented. Only the names of places are real.
+
+## Nine data domains
+
+A domain is a business area with one owner and its own decisions.
+
+![The nine data domains around the painted wheel: customer, marketing, sales, product, coffee, supply, operations, people and finance.](brand/domains.svg)
+
+| Domain | What it holds |
+|---|---|
+| `customer` | Customers, loyalty tiers and points, ratings, support tickets, surveys |
+| `marketing` | Channels, campaigns, daily spend, promotions, site traffic |
+| `sales` | Shop tickets, online orders, subscriptions, refunds |
+| `product` | Menu, coffee bags, merchandise, prices, recipes |
+| `coffee` | Farms, lots, ocean shipments, roast batches, quality scores |
+| `supply` | Suppliers, purchase orders, stock, parcels, carriers |
+| `operations` | Shops, shifts, equipment, breakdowns |
+| `people` | Employees, jobs, pay, absences, turnover |
+| `finance` | Ledger, budgets, exchange rates |
+
+A small `shared` schema holds the calendar and the regions.
+
+## Not a perfect database
+
+A real company does not have one. The tables look like copies from the tools that Casa Alameda used as it grew: [how the systems got this way](docs/HISTORY.md). Codes differ between systems, few foreign keys are declared, some records are there twice, and units change. Every flaw is on purpose and listed in the answer key, with the right way around it.
+
+## Documentation
+
+- [Data dictionary](docs/DATA-DICTIONARY.md): every table and column
+- [History of the systems](docs/HISTORY.md): why the tables look like this
+- [Baseline](docs/BASELINE.md): what the figures are based on, and what is assumed
+- [Casa Alameda in Knecta](knecta/README.md): business context, semantic model and 43 questions with SQL
+- [Answer key](docs/ANSWER-KEY.md): **spoilers.** What went wrong, and every flaw in the data
+
 ## Use it from a program
 
 ```js
@@ -184,7 +176,7 @@ const connection = { host: 'localhost', user: 'postgres', password: process.env.
 await refresh(connection, { onProgress: ({ step, done, total }) => console.log(step, done, total) });
 ```
 
-What a connection leaves out comes from the `PG*` variables. Every function takes a `signal` to stop it, and a stopped load or refresh changes nothing. The options are described in `lib/api.mjs`. The package is not on npm yet: install it from GitHub, with `npm install github:marinoscar/casa-alameda`.
+What a connection leaves out comes from the `PG*` variables. Every function takes a `signal` to stop it, and a stopped load or refresh changes nothing. The options are described in `lib/api.mjs`. The package is not on npm yet ([docs/RELEASE.md](docs/RELEASE.md)): install it from GitHub, with `npm install github:marinoscar/casa-alameda`.
 
 ## Development
 

@@ -1,5 +1,6 @@
 name: CI
 on:
+  workflow_call: # the release runs all of it
   push:
     branches: [main]
   pull_request:

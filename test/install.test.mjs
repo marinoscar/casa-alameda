@@ -47,3 +47,14 @@ test('it removes the tool and nothing else, and leaves the command of others alo
   assert.match(install().stderr, /not ours/);
   assert.equal(readFileSync(command, 'utf8'), 'not ours');
 });
+test('the package has what it needs and nothing else, and works when npm installs it', { skip }, () => {
+  const env = { ...process.env, HOME: home, npm_config_cache: cache }; // a proxy stays
+  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', home], { cwd: root, encoding: 'utf8', env }));
+  for (const { path } of pack.files) assert.match(path, /^(package\.json|README\.md|LICENSE|casa-alameda\.mjs|lib\/.*\.mjs|cli\/.*\.mjs)$/);
+  const there = join(home, 'elsewhere');
+  mkdirSync(there);
+  writeFileSync(join(there, 'package.json'), '{"type":"module"}');
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', join(home, pack.filename)], { cwd: there, env, stdio: 'pipe' });
+  assert.match(execFileSync('npx', ['casa-alameda', '--version'], { cwd: there, encoding: 'utf8', env }), /^casa-alameda \d/);
+  assert.match(execFileSync(process.execPath, ['-e', "import('casa-alameda').then((c) => console.log(Object.keys(c).join()))"], { cwd: there, encoding: 'utf8' }), /load.*refresh/);
+});
