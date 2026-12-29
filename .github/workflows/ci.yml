@@ -36,13 +36,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: ci-only-4711
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 20
     env:
       PGHOST: localhost
       PGUSER: postgres
-      PGPASSWORD: postgres
+      PGPASSWORD: ci-only-4711
       PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v4

@@ -89,5 +89,5 @@ test('a server is tested, saved and used, on the screen and as a command', { ski
   if (!real.password) assert.match(added.stdout, /Saved second: PostgreSQL \d/);
   assert.match((await cli(['server', 'list'])).stdout, /local +\w+@/);
   assert.match((await cli(['status', '--server', 'local', '--database', 'postgres'])).stderr, /does not hold Casa Alameda/);
-  if (real.password) assert.ok(!JSON.stringify([added, readConfig()]).includes(`"${real.password}"`));
+  if (real.password) assert.ok(!JSON.stringify([added, readConfig()]).includes(real.password));
 });
