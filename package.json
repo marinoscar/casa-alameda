@@ -1,12 +1,25 @@
 {
   "name": "casa-alameda",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A fictional Costa Rican coffee shop chain as a realistic PostgreSQL data set that stays up to date",
   "license": "MIT",
   "private": true,
   "type": "module",
-  "exports": { ".": "./lib/api.mjs", "./package.json": "./package.json" },
-  "bin": { "casa-alameda": "./casa-alameda.mjs" },
-  "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test test/*.test.mjs" }
+  "exports": {
+    ".": "./lib/api.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "casa-alameda": "./casa-alameda.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ink": "^8.0.0",
+    "react": "^19.3.1"
+  }
 }

@@ -8,7 +8,8 @@ Casa Alameda is a fictional US chain of Costa Rican coffee shops, as a PostgreSQ
 
 ```
 casa-alameda.mjs   the commands: load, refresh, check, status, keep, sql
-lib/               the simulator (sim/), tables, checks, incidents, known flaws, SQL
+lib/               the simulator (sim/), tables, checks, incidents, known flaws, SQL; api.mjs for programs, psql.mjs the only way to PostgreSQL
+cli/               the command line tool: config, commands, and the screens in ui/ (Ink, without JSX or a build)
 docs/              guides; DATA-DICTIONARY.md and ANSWER-KEY.md are generated
 docs/mocks/        approved mocks, with their pictures
 knecta/            semantic model, questions and business context for Knecta
@@ -57,6 +58,7 @@ Conventional Commits: `<type>(<scope>): <imperative summary>`. Types: `feat`, `f
 ## Tests
 
 ```bash
+npm ci
 npm test                          # quick tests
 CASA_TEST_DATABASE=1 npm test     # also makes databases of its own and compares them; about two minutes
 node docs/build.mjs               # after a change to the tables, incidents or flaws

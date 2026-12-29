@@ -23,31 +23,33 @@ jobs:
       - name: PostgreSQL client
         if: runner.os == 'macOS'
         run: brew install libpq && echo "$(brew --prefix libpq)/bin" >> "$GITHUB_PATH"
+      - run: npm ci
       - run: npm test
   database:
     strategy:
       fail-fast: false
       matrix:
-        part: [database, api, knecta]
+        part: [database, api, cli, knecta]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: ci-only-4711
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 20
     env:
       PGHOST: localhost
       PGUSER: postgres
-      PGPASSWORD: postgres
+      PGPASSWORD: ci-only-4711
       PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - name: Load a database for the Knecta kit
         if: matrix.part == 'knecta'
         run: |
