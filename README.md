@@ -12,7 +12,7 @@ Casa Alameda is an invented US chain of Costa Rican coffee shops, built as a rea
 
 ## Start
 
-You need Node 22 or later and the PostgreSQL client (`psql`). There are no packages to install.
+You need Node 22 or later and the PostgreSQL client (`psql`). The commands below need no packages.
 
 ```bash
 createdb casa_alameda
@@ -133,6 +133,7 @@ What a connection leaves out comes from the `PG*` variables. Every function take
 Every change starts with an issue: see [AGENTS.md](AGENTS.md).
 
 ```bash
+npm ci                            # the terminal UI uses Ink; the simulator uses no package
 npm test                          # quick tests
 CASA_TEST_DATABASE=1 npm test     # also loads databases of its own and compares them; about two minutes
 node docs/build.mjs               # after a change to the tables, incidents or flaws

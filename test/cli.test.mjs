@@ -1,0 +1,93 @@
+// The command line tool and its screens, with a home folder of their own. Some need a PostgreSQL: CASA_TEST_DATABASE=1
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, beforeEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const home = mkdtempSync(join(tmpdir(), 'casa-cli-'));
+Object.assign(process.env, { CASA_HOME: join(home, 'casa'), PGPASSFILE: join(home, 'pgpass') });
+const real = { host: process.env.PGHOST ?? 'localhost', port: process.env.PGPORT ?? '5432', user: process.env.PGUSER ?? 'postgres', password: process.env.PGPASSWORD };
+for (const name of ['PGHOST', 'PGPORT', 'PGUSER', 'PGPASSWORD', 'PGDATABASE']) delete process.env[name];
+const { readConfig, savePassword, savedPassword, saveServer } = await import('../cli/config.mjs');
+const { App } = await import('../cli/ui/app.mjs');
+const { PETAL, h, wheel } = await import('../cli/ui/theme.mjs');
+const { KEY, terminal } = await import('./terminal.mjs');
+
+const skip = process.env.CASA_TEST_DATABASE ? false : 'set CASA_TEST_DATABASE=1 to run it';
+const cli = (args, env = {}) => new Promise((done) => { const child = execFile(process.execPath, [fileURLToPath(new URL('../casa-alameda.mjs', import.meta.url)), ...args], { env: { ...process.env, ...env } }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr })); child.stdin.end(); });
+const open = (options, start) => terminal(h(App, { version: '1.1.0', ...(start && { start }) }), options);
+beforeEach(() => { rmSync(join(home, 'casa'), { recursive: true, force: true }); rmSync(join(home, 'pgpass'), { force: true }); });
+after(() => rmSync(home, { recursive: true, force: true }));
+
+test('the wheel is the one of the brand, and fits its place', () => {
+  assert.ok(readFileSync(new URL('../brand/mark-small.svg', import.meta.url), 'utf8').includes(PETAL));
+  for (const size of [16, 24]) { const lines = wheel(size); assert.equal(lines.length, size / 2); for (const line of lines) assert.equal(line.reduce((n, s) => n + s.text.length, 0), size); }
+});
+test('a server is saved without a password, for this person only', () => {
+  saveServer({ name: 'demo', host: 'db.example.com', port: '5433', user: 'casa_admin', password: 'never-here' });
+  const path = join(home, 'casa', 'config.json');
+  assert.doesNotMatch(readFileSync(path, 'utf8'), /never-here|password/);
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.deepEqual(readConfig(), { servers: [{ name: 'demo', host: 'db.example.com', port: 5433, user: 'casa_admin' }], current: 'demo' });
+  assert.throws(() => saveServer({ name: 'a b', host: 'x', user: 'y' }), { code: 'NAME' });
+});
+test('the password file keeps the lines of others, and odd letters', () => {
+  writeFileSync(join(home, 'pgpass'), '# mine\nother:5432:*:me:keep\n');
+  const server = { host: '::1', port: 5432, user: 'casa' };
+  savePassword(server, 'a:b\\c');
+  savePassword(server, 'd:e\\f');
+  assert.equal(savedPassword(server), 'd:e\\f');
+  assert.equal(savedPassword({ host: 'other', user: 'me' }), 'keep');
+  assert.equal(readFileSync(join(home, 'pgpass'), 'utf8'), '\\:\\:1:5432:*:casa:d\\:e\\\\f\n# mine\nother:5432:*:me:keep\n');
+  assert.equal(statSync(join(home, 'pgpass')).mode & 0o777, 0o600);
+});
+test('without a terminal no screen opens, and wrong use says so', async () => {
+  const bare = await cli([]);
+  assert.equal(bare.code, 2);
+  assert.match(bare.stderr, /A command is missing[^]*Usage/);
+  assert.match((await cli(['server', 'use'])).stderr, /server use needs a name/);
+  assert.match((await cli(['server', 'use', 'nope'])).stderr, /There is no server nope/);
+  assert.match((await cli(['--version'])).stdout, /^casa-alameda \d/);
+});
+test('the menu fits a wide and a narrow terminal', async () => {
+  for (const [columns, rows, border] of [[80, 40, true], [44, 40, false]]) {
+    const t = open({ columns, rows });
+    const screen = await t.see(/No server yet/);
+    assert.equal(screen.includes('╭'), border);
+    for (const line of screen.split('\n')) assert.ok([...line].length <= columns, `${columns}: ${line}`);
+    t.close();
+  }
+});
+test('keys: typing, moving inside the text, a hidden password, a choice', async () => {
+  const t = open({}, [['home'], ['addServer', {}]]);
+  await t.press('d', 'q', '1', KEY.left, KEY.back, 'b', KEY.down, KEY.down, KEY.down, 's', 'e', 'c', 'r', 'e', 't', KEY.down, KEY.right);
+  const screen = await t.see(/db1/);
+  assert.doesNotMatch(screen, /secret/);
+  assert.match(screen, /••••••/);
+  assert.match(screen, /Encryption +◂ required ▸/);
+  await t.press(KEY.escape);
+  await t.see(/Menu/);
+  await t.press('q');
+  await t.ended;
+});
+test('a server that does not answer is not saved', async () => {
+  const t = open({}, [['home'], ['addServer', {}]]);
+  await t.press(...'127.0.0.1', KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, '1', KEY.down, KEY.down, KEY.down, KEY.down, KEY.down, KEY.down, KEY.enter);
+  await t.see(/✗ .*(refused|not found)/);
+  assert.deepEqual(readConfig().servers, []);
+  t.close();
+});
+test('a server is tested, saved and used, on the screen and as a command', { skip }, async () => {
+  const t = open({}, [['home'], ['addServer', {}]]);
+  await t.press(...real.host, KEY.down, KEY.back, KEY.back, KEY.back, KEY.back, ...real.port, KEY.down, ...Array(8).fill(KEY.back), ...real.user, KEY.down, ...(real.password ?? ''), KEY.down, KEY.down, KEY.down, ...'local', KEY.enter, KEY.enter);
+  await t.see(/● local connected/);
+  t.close();
+  const added = await cli(['server', 'add', 'second', '--host', real.host, '--port', real.port, '--user', real.user], real.password ? { PGPASSWORD: real.password } : {});
+  if (!real.password) assert.match(added.stdout, /Saved second: PostgreSQL \d/);
+  assert.match((await cli(['server', 'list'])).stdout, /local +\w+@/);
+  assert.match((await cli(['status', '--server', 'local', '--database', 'postgres'])).stderr, /does not hold Casa Alameda/);
+  if (real.password) assert.ok(!JSON.stringify([added, readConfig()]).includes(`"${real.password}"`));
+});

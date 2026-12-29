@@ -23,12 +23,13 @@ jobs:
       - name: PostgreSQL client
         if: runner.os == 'macOS'
         run: brew install libpq && echo "$(brew --prefix libpq)/bin" >> "$GITHUB_PATH"
+      - run: npm ci
       - run: npm test
   database:
     strategy:
       fail-fast: false
       matrix:
-        part: [database, api, knecta]
+        part: [database, api, cli, knecta]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -48,6 +49,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - name: Load a database for the Knecta kit
         if: matrix.part == 'knecta'
         run: |
